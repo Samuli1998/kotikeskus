@@ -1231,7 +1231,7 @@
             el('button', { type: 'button', class: 'bt bt-red', onclick: go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }) },
               el('span', { class: 'kicker' }, 'Kauppalista'), el('span', { class: 'big' }, String(open)), el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')),
             (() => { const keep = MS; MS = 'perhe'; const m = curMonth(), left = budgetTotal() - monthSpent(m); MS = keep;
-              return el('button', { type: 'button', class: 'bt bt-green', onclick: go(() => { ui.view = 'money'; ui.month = m; ui.money = 'perhe'; }) },
+              return el('button', { type: 'button', class: 'bt bt-green', onclick: go(() => { ui.view = 'money'; ui.month = m; }) },
                 el('span', { class: 'kicker' }, `Talous · ${FI_MONTHS[Number(m.slice(5)) - 1]}`), el('span', { class: 'big', style: 'font-size:26px' }, fmtEur(left)),
                 el('small', {}, left >= 0 ? 'jäljellä budjetista' : 'yli budjetin')); })());
         } else {
@@ -1500,7 +1500,7 @@
       const P = () => state.spaces.perhe;
       // Talous: yhteinen (perheen rivit, näkyy molemmille, tasaus) tai oma (oma dokumentti, näkyy vain itselle)
       let MS = null;   // hetkellinen pakotus, esim. kauppalistan "Kirjaa kauppaostos" → yhteinen
-      const moneyScope = () => MS || (ui.space === 'oma' || ui.money === 'oma' ? 'oma' : 'perhe');
+      const moneyScope = () => MS || (ui.space === 'oma' ? 'oma' : 'perhe');   // yläreunan Perhe/Oma ratkaisee
       const MP = () => (moneyScope() === 'oma' ? state.spaces.oma : state.spaces.perhe);
       const mkCats = (l) => l.map(([id, name, emoji, eur]) => ({ id, name, emoji, limit: eur * 100 }));
       const OLD_DEFAULT = 'ruoka,asuminen,auto,koira,vapaa,muut|600,1000,250,120,300,200';
@@ -1559,9 +1559,7 @@
         const list = exps.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || 0) - (a.at || 0));
         const shownExp = ui.allExp ? list : list.slice(0, 6);
         return el('div', {},
-          ui.space === 'perhe' ? el('div', { class: 'seg', role: 'group', 'aria-label': 'Talous', style: 'margin-bottom:10px' },
-            [['perhe', 'Yhteinen'], ['oma', 'Oma 🔒']].map(([k, n]) => el('button', { type: 'button', 'aria-pressed': String(moneyScope() === k), onclick: () => { ui.money = k; render(); } }, n))) : null,
-          el('div', { class: 'kicker' }, moneyScope() === 'oma' ? 'Oma talous · näkyy vain sinulle' : 'Yhteinen talous'),
+          el('div', { class: 'kicker' }, moneyScope() === 'oma' ? 'Oma talous 🔒 · näkyy vain sinulle' : 'Yhteinen talous · näkyy molemmille'),
           el('div', { class: 'weeknav', style: 'margin:0 0 10px' }, el('h1', { style: 'margin:0' }, `${cap(FI_MONTHS[mo - 1])}${y !== new Date().getFullYear() ? ' ' + y : ''}`),
             el('span', { style: 'display:flex;gap:6px' }, el('button', { type: 'button', class: 'btn round', 'aria-label': 'Edellinen kuukausi', onclick: () => shift(-1) }, '‹'),
               el('button', { type: 'button', class: 'btn round', 'aria-label': 'Seuraava kuukausi', onclick: () => shift(1) }, '›'))),
