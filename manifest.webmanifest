@@ -1,7 +1,7 @@
 {
   "name": "Kotikeskus",
   "short_name": "Kotikeskus",
-  "description": "Perheen ja oma kalenteri, rutiinit, kotityöt ja kauppalista.",
+  "description": "Kodin kalenteri, ruoat, kauppalista, talous ja koira – yhteinen ja oma puoli.",
   "lang": "fi",
   "start_url": "./",
   "scope": "./",
@@ -78,9 +78,9 @@
       ]
     },
     {
-      "name": "Kotityöt",
-      "short_name": "Kotityöt",
-      "url": "./?avaa=kotityot",
+      "name": "Talous",
+      "short_name": "Talous",
+      "url": "./?avaa=talous",
       "icons": [
         {
           "src": "icon-192.png",
