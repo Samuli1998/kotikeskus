@@ -81,7 +81,8 @@
       .ev .t small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
       .ev .bar { background: var(--c); border-radius: 2px; }
       .ev .kind { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--c); font-weight: 700; }
-      .ev .title { font: 500 16px var(--serif); }
+      .ev .title { font: 500 16px var(--serif); overflow-wrap: anywhere; }
+      .ev > span:last-child { min-width: 0; }
       .ev .who { font-size: 12px; color: var(--muted); }
       .ev.past { opacity: .5; }
       .nowline { display: flex; gap: 8px; align-items: center; color: var(--danger); font-size: 12px; font-weight: 700; padding: 4px 0; }
@@ -475,7 +476,7 @@
       .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
       .keys button { border: 0; background: var(--bg); color: var(--ink); border-radius: 14px; padding: 12px 0; font: 800 20px var(--sans); }
       .keys button:active { transform: scale(.95); }
-      .who { width: 22px; height: 22px; border-radius: 50%; font-size: 10px; font-weight: 800; color: #fff; display: inline-grid; place-items: center; margin-right: 4px; vertical-align: middle; }
+      .who-dot { width: 22px; height: 22px; border-radius: 50%; font-size: 10px; font-weight: 800; color: #fff; display: inline-grid; place-items: center; margin-right: 4px; vertical-align: middle; }
       .dog { background: var(--t-green); color: #1d1b19; border-radius: 24px; padding: 14px; margin-bottom: 10px; }
       .dog h2 { color: #1d1b19; font-size: 19px; display: flex; gap: 8px; align-items: center; }
       .dog .kicker { color: #1d1b19; }
@@ -547,6 +548,20 @@
 
       .bt-txt { display: grid; gap: 2px; }
       @media (max-width: 900px) { .card.empty-day { display: none; } }   /* tyhjä päivä näkyy jo sinisessä palkissa; +-nappi lisää */
+
+      /* --- Kuukausinäkymä --- */
+      .mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+      .mgrid .wd { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; padding: 2px 0; }
+      .mcell { border: 0; background: var(--card); color: var(--ink); border-radius: 12px; padding: 5px 4px; min-height: 62px; display: grid; align-content: start; gap: 3px; text-align: left; box-shadow: var(--shadow); min-width: 0; }
+      .mcell.out { opacity: .35; }
+      .mcell .dn { font-size: 13px; font-weight: 800; padding-left: 2px; }
+      .mcell.today .dn { color: var(--accent-ink); }
+      .mcell[aria-current='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+      .mpill { display: block; font-size: 11px; line-height: 1.25; font-weight: 700; padding: 2px 4px; border-radius: 6px; background: color-mix(in srgb, var(--c) 28%, var(--card)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mmore { font-size: 11px; font-weight: 800; color: var(--muted); padding-left: 3px; }
+      @media (min-width: 901px) { .mcell { min-height: 96px; padding: 8px; } .mpill { font-size: 12.5px; } }
+      @media (max-width: 900px) { .mpill { white-space: normal; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .mcell { min-height: 68px; } .mday-hint { display: none; } }
+      @media (max-width: 640px) { .toolbar .seg { overflow-x: auto; max-width: 100%; } .toolbar .seg button { white-space: nowrap; padding: 8px 10px; } }
 
     </style>
   </head>
@@ -737,8 +752,8 @@
 
       const blankSpace = () => ({ people: [], events: [], routines: [], routineDone: {}, todos: [], meals: {}, mealRecipe: {}, recipes: [], grocery: [], bring: [], rewards: [], pantry: [], recipeImg: {}, expenses: [], bills: [], care: [], dogDone: {}, finance: null });
       let state = { version: 2, me: '', merge: true, spaces: { perhe: blankSpace(), oma: blankSpace() } };
-      let ui = { space: 'perhe', view: 'today', cal: 'day', selected: iso(new Date()), filter: null };
-      try { Object.assign(ui, JSON.parse(localStorage.getItem('kotikeskus-ui') || '{}'), { selected: iso(new Date()) }); } catch {}
+      let ui = { space: 'perhe', view: 'today', cal: 'month', selected: iso(new Date()), filter: null };
+      try { const u0 = JSON.parse(localStorage.getItem('kotikeskus-ui') || '{}'); if (u0.calV !== 2) delete u0.cal; Object.assign(ui, u0, { selected: iso(new Date()) }); } catch {}
 
       // ---------- apurit ----------
       function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -1203,7 +1218,7 @@
 
       // ---------- runko ----------
       function render() {
-        try { localStorage.setItem('kotikeskus-ui', JSON.stringify({ space: ui.space, view: ui.view === 'settings' ? 'today' : ui.view, cal: ui.cal })); } catch {}
+        try { localStorage.setItem('kotikeskus-ui', JSON.stringify({ space: ui.space, view: ui.view === 'settings' ? 'today' : ui.view, cal: ui.cal, calV: 2 })); } catch {}
         if (ui.view !== 'settings' && !NAV[ui.space].some(([v]) => v === ui.view) && !(EXTRA[ui.space] || []).includes(ui.view)) ui.view = 'today';
         document.querySelectorAll('[data-space]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.space === ui.space)));
         $('spaceKicker').textContent = ui.space === 'perhe' ? 'Perheen' : 'Oma';
@@ -1402,16 +1417,19 @@
         const mon = monday(ui.selected);
         const t = today();
         const fmt = (s) => `${parse(s).getDate()}.${parse(s).getMonth() + 1}.`;
+        const month = ui.cal === 'month', [my, mm] = ui.selected.split('-').map(Number);
+        const monthEvs = month ? Array.from({ length: new Date(my, mm, 0).getDate() }, (x, i) => eventsOn(`${my}-${String(mm).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`).length).reduce((a, b) => a + b, 0) : 0;
+        const step = (k) => { ui.selected = month ? addMonths(ui.selected, k) : addDays(ui.selected, 7 * k); render(); };
         const wrap = el('div', {},
           el('div', { class: 'kicker' }, ui.space === 'perhe' ? 'Perheen kalenteri' : 'Oma kalenteri'),
-          el('h1', {}, ui.cal === 'two' ? 'Seuraavat kaksi viikkoa' : `Viikko ${weekNo(parse(mon))}`),
-          el('p', { class: 'sub' }, ui.cal === 'two' ? 'Kaikki tulevat menot päivittäin.' : `${fmt(mon)}–${fmt(addDays(mon, 6))}`),
+          el('h1', {}, month ? `${cap(FI_MONTHS[mm - 1])}${my !== new Date().getFullYear() ? ' ' + my : ''}` : ui.cal === 'two' ? 'Seuraavat kaksi viikkoa' : `Viikko ${weekNo(parse(mon))}`),
+          el('p', { class: 'sub' }, month ? (monthEvs ? `${monthEvs} tapahtumaa` : 'Ei tapahtumia tässä kuussa') : ui.cal === 'two' ? 'Kaikki tulevat menot päivittäin.' : `${fmt(mon)}–${fmt(addDays(mon, 6))}`),
           el('div', { class: 'toolbar' },
-            el('button', { type: 'button', class: 'btn round', 'aria-label': 'Edellinen viikko', onclick: () => { ui.selected = addDays(ui.selected, -7); render(); } }, '‹'),
+            el('button', { type: 'button', class: 'btn round', 'aria-label': month ? 'Edellinen kuukausi' : 'Edellinen viikko', onclick: () => step(-1) }, '‹'),
             el('button', { type: 'button', class: 'btn', onclick: () => { ui.selected = t; render(); } }, 'Tänään'),
-            el('button', { type: 'button', class: 'btn round', 'aria-label': 'Seuraava viikko', onclick: () => { ui.selected = addDays(ui.selected, 7); render(); } }, '›'),
+            el('button', { type: 'button', class: 'btn round', 'aria-label': month ? 'Seuraava kuukausi' : 'Seuraava viikko', onclick: () => step(1) }, '›'),
             el('span', { class: 'spacer' }),
-            el('div', { class: 'seg', role: 'group', 'aria-label': 'Näkymä' }, [['day', 'Päivä'], ['week', 'Viikko'], ['two', '2 viikkoa']].map(([v, n]) =>
+            el('div', { class: 'seg', role: 'group', 'aria-label': 'Näkymä' }, [['month', 'Kuukausi'], ['day', 'Päivä'], ['week', 'Viikko'], ['two', '2 vk']].map(([v, n]) =>
               el('button', { type: 'button', 'aria-pressed': String(ui.cal === v), onclick: () => { ui.cal = v; render(); } }, n))),
             el('button', { type: 'button', class: 'btn primary dup-add', onclick: () => openEvent(null, ui.selected) }, '+ Lisää')),
         );
@@ -1421,7 +1439,7 @@
             sp().people.map((p) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(ui.filter === p), onclick: () => { ui.filter = ui.filter === p ? null : p; render(); } },
               el('i', { class: 'dot', style: `background:${pcol(p)}` }), p))));
         }
-        if (ui.cal !== 'two') {
+        if (ui.cal === 'day' || ui.cal === 'week') {
           wrap.append(el('div', { class: 'days' }, WD.map((w, i) => {
             const d = addDays(mon, i);
             const kinds = [...new Set(eventsOn(d).map((e) => e.kind))].slice(0, 4);
@@ -1429,7 +1447,24 @@
               el('span', { class: 'wd' }, w), el('span', { class: 'dn' }, String(parse(d).getDate())), el('span', { class: 'dots' }, kinds.map((k) => el('i', { style: `background:var(--c-${k})` }))));
           })));
         }
-        if (ui.cal === 'day') {
+        if (month) {
+          // Tavallinen kuukausiruudukko: päivässä tapahtumien otsikot, napautus valitsee päivän ja näyttää sen tapahtumat alla
+          const first = `${my}-${String(mm).padStart(2, '0')}-01`, lead = wdIdx(first), days = new Date(my, mm, 0).getDate();
+          const cells = [];
+          for (let i = -lead; i < days + ((7 - ((lead + days) % 7)) % 7); i++) {
+            const d = addDays(first, i), out = i < 0 || i >= days, evs = out ? [] : eventsOn(d), max = innerWidth > 900 ? 3 : 2;
+            cells.push(el('button', { type: 'button', class: `mcell${d === t ? ' today' : ''}${out ? ' out' : ''}`, 'aria-current': String(d === ui.selected), 'aria-label': `${cap(longDate(d))}${evs.length ? `, ${evs.length} tapahtumaa` : ''}`,
+              onclick: () => { ui.selected = d; render(); if (innerWidth <= 900) setTimeout(() => document.querySelector('#main .mday')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 30); } },
+              el('span', { class: 'dn' }, String(parse(d).getDate())),
+              evs.slice(0, max).map((e) => el('span', { class: 'mpill', style: `--c:var(--c-${e.kind})`, title: e.title }, e.title)),
+              evs.length > max ? el('span', { class: 'mmore' }, `+${evs.length - max}`) : null));
+          }
+          wrap.append(el('div', { class: 'mgrid' }, WD.map((w) => el('span', { class: 'wd' }, w)), cells));
+          const selEvs = eventsOn(ui.selected);
+          wrap.append(el('section', { class: 'card mday', style: 'margin-top:12px;scroll-margin-top:70px' },
+            el('div', { class: 'card-head' }, el('h2', {}, cap(longDate(ui.selected))), selEvs.length ? el('span', { class: 'kicker mday-hint' }, 'Napauta tapahtumaa') : null),
+            agenda(ui.selected)));
+        } else if (ui.cal === 'day') {
           wrap.append(el('section', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', {}, cap(longDate(ui.selected)))), agenda(ui.selected)));
         } else if (ui.cal === 'week') {
           wrap.append(el('div', { class: 'week' }, WD.map((w, i) => {
@@ -1857,7 +1892,7 @@
           list.length ? list.map((c) => el('div', { class: 'mrow' },
             el('button', { type: 'button', class: 'ic', style: 'border:0', 'aria-label': `Muokkaa ${c.title}`, onclick: () => openCare(c, group) }, careIco(c)),
             el('button', { type: 'button', class: 't', style: 'border:0;background:none;text-align:left;color:var(--ink);padding:0', onclick: () => openCare(c, group) },
-              el('b', {}, c.title), el('div', { class: c.due && c.due < today() ? 'late' : '' }, c.who ? el('span', { class: 'who', style: `background:${pcol(c.who)}` }, c.who[0]) : null,
+              el('b', {}, c.title), el('div', { class: c.due && c.due < today() ? 'late' : '' }, c.who ? el('span', { class: 'who-dot', style: `background:${pcol(c.who)}` }, c.who[0]) : null,
                 [c.due ? dueText(c.due) : '', everyLabel(c.every), c.remind ? '🔔' : ''].filter(Boolean).join(' · '))),
             el('button', { type: 'button', class: 'done-btn', onclick: () => withUndo(`${c.title}: tehty`, () => { c.last = today(); c.due = addDays(today(), Number(c.every) || 30); commit(); }) }, group === 'dog' && /lääke/i.test(c.title) ? 'Annettu' : 'Tehty')))
             : el('div', { class: 'empty' }, 'Ei vielä mitään.'));
@@ -2692,8 +2727,8 @@
             const act = s0.row.dataset.swipe; reset(s0.row);
             setTimeout(() => { if (act === 'ok') s0.row.querySelector('input[type=checkbox]').click(); else if (act === 'del') s0.row.querySelector('.x').click(); }, 70);
           } else if (Math.abs(s0.dx) > 70) {
-            const step = ui.cal === 'day' ? 1 : 7;
-            ui.selected = addDays(ui.selected, s0.dx < 0 ? step : -step);
+            const k = s0.dx < 0 ? 1 : -1;
+            ui.selected = ui.cal === 'month' ? addMonths(ui.selected, k) : addDays(ui.selected, k * (ui.cal === 'day' ? 1 : 7));
             render();
             const m = $('main').firstChild; if (m) m.classList.add('c-enter', ...(s0.dx > 0 ? ['from-left'] : []));
           }
