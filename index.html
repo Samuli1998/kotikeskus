@@ -372,6 +372,36 @@
         dialog:not(.cook)[open] { animation: c-sheet .26s cubic-bezier(.2,.9,.3,1); }
         @keyframes c-sheet { from { transform: translateY(60px); opacity: .4; } }
       }
+      /* --- Tuntuma: siirtymät, pyyhkäisy, kumoa, konfetit, kelluva nappi, kutistuva otsikko --- */
+      .c-enter { animation: c-view .28s cubic-bezier(.2,.8,.3,1); }
+      .c-enter.from-left { animation-name: c-view-l; }
+      @keyframes c-view { from { opacity: 0; transform: translateX(22px); } }
+      @keyframes c-view-l { from { opacity: 0; transform: translateX(-22px); } }
+      .c-enter .bento .bt, .c-enter .card, .c-enter .rcard { animation: c-rise .4s cubic-bezier(.2,.8,.3,1) both; }
+      .c-enter .bento .bt:nth-child(2), .c-enter .rcard:nth-child(2) { animation-delay: .04s; }
+      .c-enter .bento .bt:nth-child(3), .c-enter .rcard:nth-child(3) { animation-delay: .08s; }
+      .c-enter .bento .bt:nth-child(4), .c-enter .rcard:nth-child(4) { animation-delay: .12s; }
+      @keyframes c-rise { from { opacity: 0; transform: translateY(14px); } }
+      .check { transition: transform .22s cubic-bezier(.2,.8,.3,1), background .15s; border-radius: 12px; }
+      #main { touch-action: pan-y pinch-zoom; }
+      .check[data-swipe='ok'] { background: color-mix(in srgb, var(--t-green) 22%, transparent); }
+      .check[data-swipe='del'] { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+      .check.c-out { animation: c-out .2s ease-in forwards; }
+      @keyframes c-out { to { opacity: 0; transform: translateX(46px); } }
+      .toast { display: flex; gap: 14px; align-items: center; padding: 10px 10px 10px 18px; font-weight: 600; box-shadow: 0 10px 30px #0004; max-width: calc(100vw - 32px); box-sizing: border-box; }
+      .toast:not(:has(button)) { padding-right: 18px; }
+      .toast-undo { border: 0; background: var(--t-yellow); color: #1d1b19; font-weight: 800; border-radius: 999px; padding: 7px 14px; }
+      .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
+      .fab, .topbar { display: none; }
+      @media (max-width: 900px) {
+        .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+        .fab { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 20px; border: 0; background: var(--accent); color: var(--on-accent); font: 800 30px/1 var(--sans); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 45%, transparent); z-index: 21; transition: transform .15s; }
+        .fab:active { transform: scale(.92); }
+        .fab[hidden] { display: none; }
+        .topbar { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 25; justify-content: center; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 60px 12px; font: 800 16px var(--sans); background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); transform: translateY(-105%); transition: transform .22s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.scrolled .topbar { transform: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { .c-enter, .c-enter .bt, .c-enter .card, .c-enter .rcard, .check.c-out { animation: none; } .check, .topbar { transition: none; } }
       @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .btn:active, .chip:active, .cs-chip:active, .tile:active, .bt:active, .rcard:active { transform: none; } }
     </style>
   </head>
@@ -393,6 +423,8 @@
 
     <div class="cheer" id="cheer" hidden><div class="box"><div class="kicker" id="cheerKicker"></div><h2 id="cheerTitle"></h2><p id="cheerText"></p></div></div>
     <div class="toast" id="toast" role="status" hidden></div>
+    <div class="topbar" id="topbar" aria-hidden="true"></div>
+    <button type="button" class="fab" id="fab" aria-label="Lisää" hidden>+</button>
 
     <div class="gate" id="gate" hidden>
       <div class="gate-wrap">
@@ -559,6 +591,38 @@
         return t.content.firstChild;
       };
       const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+      // Kumoa: tilannekuva tilasta ennen poistoa; "Kumoa" palauttaa sen ja synkronoi (rivit palaavat pilveen)
+      let undoSnap = null;
+      function withUndo(text, fn, space = ui.space) {
+        const snap = JSON.stringify(state.spaces[space]);
+        fn();
+        undoSnap = { space, snap };
+        const t = $('toast');
+        t.replaceChildren(el('span', {}, text), el('button', { type: 'button', class: 'toast-undo', onclick: () => {
+          if (!undoSnap) return;
+          state.spaces[undoSnap.space] = JSON.parse(undoSnap.snap); undoSnap = null; t.hidden = true; commit();
+        } }, 'Kumoa'));
+        t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; undoSnap = null; }, 5000);
+      }
+      // Konfetit onnistumisen hetkiin (kauppalista ostettu, päivän työt tehty, palkinto lunastettu)
+      function confetti() {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const c = el('canvas', { class: 'confetti', 'aria-hidden': 'true' });
+        document.body.append(c);
+        const W = (c.width = innerWidth), H = (c.height = innerHeight), x = c.getContext('2d');
+        const cols = ['#2f6fdb', '#ffe58a', '#ff5a36', '#1fa971', '#ffb800'];
+        const ps = Array.from({ length: 150 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.4, y: H * 0.6, vx: (Math.random() - 0.5) * 15, vy: -Math.random() * 17 - 7,
+          r: Math.random() * 7 + 5, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4 }));
+        const t0 = performance.now();
+        const step = (t) => {
+          const k = (t - t0) / 1700;
+          x.clearRect(0, 0, W, H);
+          ps.forEach((q) => { q.vy += 0.45; q.x += q.vx; q.y += q.vy; q.vx *= 0.99; q.a += q.va;
+            x.save(); x.translate(q.x, q.y); x.rotate(q.a); x.globalAlpha = Math.max(0, 1 - k * k); x.fillStyle = q.c; x.fillRect(-q.r / 2, -q.r / 4, q.r, q.r / 2); x.restore(); });
+          if (k < 1) requestAnimationFrame(step); else c.remove();
+        };
+        requestAnimationFrame(step);
+      }
       function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2200); }
 
       // ---------- tallennus (Supabase: perheen ja oma dokumentti, versiotarkistus) ----------
@@ -609,6 +673,17 @@
         await importLocal();
         const shared = sharedLink();
         if (shared && cloud.household) { ui.space = 'perhe'; ui.view = 'meals'; ui.food = 'reseptit'; render(); importFromLink(shared); }
+        const go = new URLSearchParams(location.search).get('avaa');
+        if (go) {
+          history.replaceState(null, '', location.pathname);
+          ui.space = 'perhe';
+          if (go === 'kauppalista') { ui.view = 'meals'; ui.food = 'kauppalista'; }
+          else if (go === 'ruoka') { ui.view = 'meals'; ui.food = 'viikko'; }
+          else if (go === 'kotityot') ui.view = 'jobs';
+          else ui.view = 'today';
+          render();
+          if (go === 'tapahtuma') openEvent(null, today());
+        }
       }
       async function refresh(force) {
         if (cloud.saving || cloud.dirty) return;
@@ -943,8 +1018,52 @@
                state.merge ? el('span', {}, el('i', { class: 'dot', style: 'background:var(--c-perhe)' }), 'Perheen (minun)') : null]).filter(Boolean),
         );
         const views = { today: viewToday, calendar: viewCalendar, routines: viewRoutines, jobs: viewJobs, todos: viewTodos, meals: viewMeals, settings: () => { openSettings(); ui.view = 'today'; return viewToday(); } };
-        $('main').replaceChildren(ui.space === 'perhe' && cloud.user && !cloud.household && ui.view !== 'settings' ? viewSetup() : views[ui.view]());
+        const setup = ui.space === 'perhe' && cloud.user && !cloud.household && ui.view !== 'settings';
+        $('main').replaceChildren(setup ? viewSetup() : views[ui.view]());
+        afterRender(setup);
       }
+      // Näkymän vaihtuessa liuku sisään (suunta välilehtien järjestyksen mukaan), otsikko yläpalkkiin vierittäessä,
+      // kelluvan napin toiminto ja kauppalistan määrä sovelluskuvakkeeseen
+      const topIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => document.body.classList.toggle('scrolled', !e.isIntersecting && e.boundingClientRect.top < 0))) : null;
+      let lastKey = '', lastIdx = 0, lastBadge = -1;
+      function afterRender(setup) {
+        const key = `${ui.space}|${ui.view}|${ui.view === 'meals' ? ui.food : ''}`;
+        const idx = NAV[ui.space].findIndex(([v]) => v === ui.view);
+        if (key !== lastKey && $('main').firstChild && lastKey) $('main').firstChild.classList.add('c-enter', ...(idx < lastIdx ? ['from-left'] : []));
+        if (key !== lastKey) document.body.classList.remove('scrolled');
+        lastKey = key; lastIdx = idx;
+        const h = $('main').querySelector('h1');
+        $('topbar').textContent = h ? h.textContent : '';
+        if (topIO) { topIO.disconnect(); if (h) topIO.observe(h); }
+        const fl = fabLabel();
+        $('fab').hidden = setup || !fl; if (fl) $('fab').setAttribute('aria-label', fl);
+        if ('setAppBadge' in navigator) {
+          const n = toBuy().length;
+          if (n !== lastBadge) { lastBadge = n; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); }
+        }
+      }
+      function fabLabel() {
+        if (ui.view === 'meals') return { viikko: 'Valitse ruoka', reseptit: 'Uusi resepti', kauppalista: 'Lisää tuote' }[ui.food || 'viikko'];
+        return { today: 'Uusi tapahtuma', calendar: 'Uusi tapahtuma', routines: 'Uusi rutiini', jobs: 'Uusi kotityö', todos: 'Uusi tehtävä' }[ui.view] || '';
+      }
+      function focusField(sel) {
+        const n = document.querySelector(sel);
+        if (!n) return;
+        n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+        setTimeout(() => n.focus({ preventScroll: true }), 380);
+      }
+      $('fab').addEventListener('click', () => {
+        if (ui.view === 'today' || ui.view === 'calendar') return openEvent(null, ui.view === 'calendar' ? ui.selected : today());
+        if (ui.view === 'routines') return focusField('#main .form input[type=text]');
+        if (ui.view === 'jobs') return focusField('#main input[aria-label="Työ"]');
+        if (ui.view === 'todos') return focusField('#main input[placeholder="Uusi tehtävä"]');
+        if (ui.view === 'meals') {
+          if (ui.food === 'reseptit') return openRecipeEdit(null);
+          if (ui.food === 'kauppalista') return focusField('#groceryAdd');
+          const t = today(), mon = monday(ui.selected), days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(mon, i));
+          return pickMeal(days.find((d) => d >= t && !sp().mealRecipe[d] && !sp().meals[d]) || (days.includes(t) ? t : days[0]));
+        }
+      });
       function pendingCount() {
         const d = today();
         const r = routinesOn(d).filter((x) => !routineDone(d).includes(x.id)).length;
@@ -1050,9 +1169,9 @@
 
       function checkRow(checked, text, meta, onToggle, onDelete) {
         return el('label', { class: `check${checked ? ' done' : ''}` },
-          el('input', { type: 'checkbox', checked, onchange: onToggle }),
+          el('input', { type: 'checkbox', checked, onchange: (e) => { const row = e.target.closest('.check'); if (e.target.checked && row && !matchMedia('(prefers-reduced-motion: reduce)').matches) { row.classList.add('c-out'); setTimeout(() => onToggle(e), 190); } else onToggle(e); } }),
           el('span', { class: 'txt' }, text, meta ? el('div', { class: 'meta' }, meta) : null),
-          onDelete ? el('button', { type: 'button', class: 'x', 'aria-label': 'Poista', onclick: (e) => { e.preventDefault(); onDelete(); } }, '×') : null);
+          onDelete ? el('button', { type: 'button', class: 'x', 'aria-label': 'Poista', onclick: (e) => { e.preventDefault(); withUndo(`Poistettu: ${String(text).split(' · ')[0]}`, onDelete); } }, '×') : null);
       }
 
       function bringCard(d) {
@@ -1158,7 +1277,7 @@
               el('div', { class: 'card-head' }, el('h2', {}, 'Kaikki rutiinit')),
               sp().routines.length ? sp().routines.slice().sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).map((r) =>
                 el('div', { class: 'check' }, el('span', { class: 'txt' }, r.title, el('div', { class: 'meta' }, [r.time, r.days.length === 7 ? 'Joka päivä' : r.days.map((i) => WD[i]).join(' '), r.who, r.remind ? '🔔' : ''].filter(Boolean).join(' · '))),
-                  el('button', { type: 'button', class: 'x', 'aria-label': 'Poista', onclick: () => { sp().routines = sp().routines.filter((x) => x !== r); commit(); } }, '×')))
+                  el('button', { type: 'button', class: 'x', 'aria-label': 'Poista', onclick: () => withUndo(`Poistettu: ${r.title}`, () => { sp().routines = sp().routines.filter((x) => x !== r); commit(); }) }, '×')))
                 : el('div', { class: 'empty' }, 'Ei vielä rutiineja.'),
               el('div', { class: 'kicker', style: 'margin-top:16px' }, 'Uusi rutiini'),
               el('div', { class: 'form', style: 'margin-top:6px' }, title, el('div', { class: 'row' }, time, ui.space === 'perhe' ? who : null), dayChips,
@@ -1195,7 +1314,7 @@
               const isDone = done.includes(j.id);
               const tile = el('button', { type: 'button', class: `tile${isDone ? ' done' : ''}`, 'aria-pressed': String(isDone), onclick: () => (ui.jobEdit ? null : toggleJob(j, p)) },
                 el('span', { class: 'em', 'aria-hidden': 'true' }, j.emoji || '⭐'), el('span', { class: 'name' }, j.title), el('span', { class: 'stars' }, '⭐'.repeat(j.stars || 1)));
-              return ui.jobEdit ? el('div', { class: 'tilewrap' }, tile, el('button', { type: 'button', class: 'del', 'aria-label': `Poista ${j.title}`, onclick: () => { sp().jobs = sp().jobs.filter((x) => x !== j); commit(); } }, '×')) : tile;
+              return ui.jobEdit ? el('div', { class: 'tilewrap' }, tile, el('button', { type: 'button', class: 'del', 'aria-label': `Poista ${j.title}`, onclick: () => withUndo(`Poistettu: ${j.title}`, () => { sp().jobs = sp().jobs.filter((x) => x !== j); commit(); }) }, '×')) : tile;
             })),
             rewards.length ? el('div', { class: 'goal' },
               can.map((r) => el('button', { type: 'button', class: 'chip', onclick: () => redeem(p, r) }, `${r.emoji || '🎁'} Lunasta: ${r.title} (${r.cost} ⭐)`)),
@@ -1230,7 +1349,7 @@
           el('p', { class: 'sub', style: 'margin:4px 0 8px' }, 'Kun tähtiä on tarpeeksi, palkinnon voi lunastaa lapsen kortista. Tähdet vähenevät hinnan verran.'),
           list.length ? list.map((r) => el('div', { class: 'reward' }, el('span', { class: 'em', 'aria-hidden': 'true' }, r.emoji || '🎁'),
             el('span', { class: 'txt' }, el('b', {}, r.title), el('div', { class: 'meta' }, `${r.cost} ⭐`)),
-            el('button', { type: 'button', class: 'x', 'aria-label': `Poista ${r.title}`, onclick: () => { sp().rewards = sp().rewards.filter((x) => x !== r); commit(); } }, '×')))
+            el('button', { type: 'button', class: 'x', 'aria-label': `Poista ${r.title}`, onclick: () => withUndo(`Poistettu: ${r.title}`, () => { sp().rewards = sp().rewards.filter((x) => x !== r); commit(); }) }, '×')))
             : el('div', { class: 'empty' }, 'Ei vielä palkintoja.'),
           el('div', { class: 'form' }, name, em, el('label', { class: 'field' }, 'Hinta tähtinä', cost), el('button', { type: 'button', class: 'btn primary', onclick: add }, 'Lisää palkinto')));
       }
@@ -1239,6 +1358,7 @@
         if (have < r.cost || !confirm(`Lunastetaanko ${p}lle ${r.title}? Tähtiä vähennetään ${r.cost}.`)) return;
         sp().stars[p] = have - r.cost;
         commit();
+        confetti();
         $('cheerKicker').textContent = `−${r.cost} ⭐`;
         $('cheerTitle').textContent = `${r.emoji || '🎁'} ${r.title}!`;
         $('cheerText').textContent = `${p} lunasti palkinnon · jäljellä ${sp().stars[p]} tähteä`;
@@ -1253,6 +1373,7 @@
         done.push(j.id);
         sp().stars[p] = (sp().stars[p] || 0) + (j.stars || 1);
         commit();
+        if (sp().jobs.filter((x) => x.who === p).every((x) => done.includes(x.id))) setTimeout(confetti, 250);
         $('cheerKicker').textContent = `+${j.stars || 1} ⭐`;
         $('cheerTitle').textContent = `Hienoa, ${p}!`;
         $('cheerText').textContent = `${j.title} · yhteensä ${sp().stars[p]} tähteä`;
@@ -1478,8 +1599,8 @@
 
       // Perusvarasto: reseptien ainekset, joiden nimessä on varaston sana, siirtyvät "Tarkista kaapista" -kohtaan
       const normName = (t) => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-      const inPantry = (x) => { if (!x.rid || x.need) return false; const n = normName(x.text); return (sp().pantry || []).some((p) => n === p || n.includes(p)); };
-      const toBuy = () => sp().grocery.filter((x) => !x.done && !inPantry(x));
+      const inPantry = (x) => { if (!x.rid || x.need) return false; const n = normName(x.text); return (state.spaces.perhe.pantry || []).some((p) => n === p || n.includes(p)); };
+      const toBuy = () => (state.spaces.perhe.grocery || []).filter((x) => !x.done && !inPantry(x));
       function sumQty(qs) {   // "250 g" + "200 g" → "450 g"; eri yksiköt "+"-merkillä
         const by = new Map(), other = [];
         qs.filter(Boolean).forEach((q) => { const m = String(q).match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/); if (m) { const u = m[2].trim(); by.set(u, (by.get(u) || 0) + Number(m[1].replace(',', '.'))); } else other.push(q); });
@@ -1511,7 +1632,7 @@
           const from = [...new Set(items.map((y) => y.from).filter(Boolean).flatMap((s0) => s0.split(', ')))].join(', ');
           const name = items.length > 1 ? x.text.replace(/\s*\([^)]*\)/g, '') : x.text;
           return checkRow(false, qty ? `${name} · ${qty}` : name, from ? `🍽 ${from}` : '',
-            () => { items.forEach((y) => { y.done = true; }); commit(); }, () => { sp().grocery = sp().grocery.filter((y) => !items.includes(y)); commit(); });
+            () => { items.forEach((y) => { y.done = true; }); commit(); if (!toBuy().length) { confetti(); toast('Kaikki ostettu! 🎉'); } }, () => { sp().grocery = sp().grocery.filter((y) => !items.includes(y)); commit(); });
         };
         const row = (x) => checkRow(x.done, x.qty ? `${x.text} · ${x.qty}` : x.text, [x.done && x.doneBy ? `✓ ${x.doneBy}` : '', x.from ? `🍽 ${x.from}` : ''].filter(Boolean).join(' · '), () => { x.done = !x.done; commit(); }, () => { sp().grocery = sp().grocery.filter((y) => y !== x); commit(); });
         return el('div', {},
@@ -1532,7 +1653,7 @@
                 el('button', { type: 'button', class: 'btn', onclick: () => { x.need = true; commit(); } }, 'Tarvitaan'))),
               el('button', { type: 'button', class: 'linkbtn', style: 'margin-top:8px', onclick: () => { sp().grocery = sp().grocery.filter((y) => !shelf.includes(y)); commit(); } }, 'Poista nämä listalta'))) : null,
           done.length ? el('section', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'card-head' }, el('div', { class: 'kicker' }, `Ostettu (${done.length})`),
-            el('button', { type: 'button', class: 'linkbtn', onclick: () => { sp().grocery = g.filter((x) => !x.done); commit(); } }, 'Poista ostetut')), done.map(row)) : null);
+            el('button', { type: 'button', class: 'linkbtn', onclick: () => withUndo('Ostetut poistettu', () => { sp().grocery = g.filter((x) => !x.done); commit(); }) }, 'Poista ostetut')), done.map(row)) : null);
       }
       function openPantry() {
         const draw = () => {
@@ -1605,8 +1726,7 @@
           r.steps ? el('div', {}, el('div', { class: 'kicker', style: 'margin-top:14px' }, 'Valmistus'), el('ol', { style: 'padding-left:20px;margin:6px 0' }, r.steps.split('\n').filter((x) => x.trim()).map((x) => el('li', { style: 'margin-bottom:6px' }, x.replace(/^\d+[.)]\s*/, ''))))) : null,
           r.source ? el('p', { class: 'sub' }, 'Lähde: ', /^https?:\/\//.test(r.source) ? el('a', { href: r.source, target: '_blank', rel: 'noopener' }, r.source) : r.source) : null,
           el('div', { class: 'actions', style: 'margin-top:10px' },
-            el('button', { type: 'button', class: 'btn danger', onclick: () => { if (!$('rDelOk').hidden) { sp().recipes = sp().recipes.filter((x) => x !== r); if (sp().recipeImg) delete sp().recipeImg[r.id]; if (Array.isArray(sp().drawPool)) sp().drawPool = sp().drawPool.filter((x) => x !== r.id); Object.keys(sp().mealRecipe).forEach((d) => { if (sp().mealRecipe[d] === r.id) delete sp().mealRecipe[d]; }); commit(); $('rDlg').close(); toast('Resepti poistettu'); } else { $('rDelOk').hidden = false; } } }, 'Poista'),
-            el('span', { id: 'rDelOk', class: 'sub', hidden: true, style: 'margin:0;align-self:center' }, 'Paina uudelleen poistaaksesi'),
+            el('button', { type: 'button', class: 'btn danger', onclick: () => { $('rDlg').close(); withUndo(`Resepti poistettu: ${r.name}`, () => { sp().recipes = sp().recipes.filter((x) => x !== r); if (sp().recipeImg) delete sp().recipeImg[r.id]; if (Array.isArray(sp().drawPool)) sp().drawPool = sp().drawPool.filter((x) => x !== r.id); Object.keys(sp().mealRecipe).forEach((d) => { if (sp().mealRecipe[d] === r.id) delete sp().mealRecipe[d]; }); commit(); }); } }, 'Poista'),
             el('button', { type: 'button', class: 'btn', onclick: () => { $('rDlg').close(); openRecipeEdit(r); } }, 'Muokkaa'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => $('rDlg').close() }, 'Sulje'))].filter(Boolean));
       }
@@ -1773,8 +1893,8 @@
       });
       $('evCancel').addEventListener('click', () => $('evDlg').close());
       $('evDel').addEventListener('click', () => {
-        state.spaces[editingSpace].events = state.spaces[editingSpace].events.filter((x) => x.id !== editing.id);
-        $('evDlg').close(); commit();
+        $('evDlg').close();
+        withUndo(`Poistettu: ${editing.title}`, () => { state.spaces[editingSpace].events = state.spaces[editingSpace].events.filter((x) => x.id !== editing.id); commit(); }, editingSpace);
       });
 
       // ---------- asetukset ----------
@@ -1956,6 +2076,54 @@
         draw(); $('pkDlg').showModal();
       }
       enhance(document.body);
+
+      // ---------- Pyyhkäisyeleet ----------
+      // Listan rivi: oikealle = kuittaa, vasemmalle = poista (Kumoa-ilmoituksella). Kalenteri: vaihda päivää/viikkoa.
+      (() => {
+        let g = null;
+        const reset = (row) => { if (row) { row.style.transform = ''; row.style.transition = ''; delete row.dataset.swipe; } };
+        const swallowClick = () => { const h = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', h, true); setTimeout(() => document.removeEventListener('click', h, true), 60); };
+        document.addEventListener('pointerdown', (e) => {
+          if (e.button || document.querySelector('dialog[open]')) return;
+          const row = e.target.closest('#main .check');
+          if (row && !row.querySelector('input[type=checkbox]')) return;
+          const cal = !row && ui.view === 'calendar' && ui.cal !== 'two' && e.target.closest('#main') && !e.target.closest('button, input, select');
+          if (!row && !cal) return;
+          g = { row, x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId };
+        }, { passive: true });
+        document.addEventListener('pointermove', (e) => {
+          if (!g || e.pointerId !== g.id) return;
+          g.dx = e.clientX - g.x;
+          const dy = e.clientY - g.y;
+          if (!g.on) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(g.dx)) { g = null; return; }
+            if (Math.abs(g.dx) < 14) return;
+            g.on = true;
+          }
+          if (g.row) {
+            const canDel = !!g.row.querySelector('.x'), d = Math.max(canDel ? -150 : 0, Math.min(150, g.dx));
+            g.row.style.transition = 'none';
+            g.row.style.transform = `translateX(${d}px)`;
+            g.row.dataset.swipe = d > 70 ? 'ok' : d < -70 ? 'del' : '';
+          }
+        }, { passive: true });
+        document.addEventListener('pointerup', (e) => {
+          if (!g || e.pointerId !== g.id) return;
+          const s0 = g; g = null;
+          if (!s0.on) return;
+          swallowClick();
+          if (s0.row) {
+            const act = s0.row.dataset.swipe; reset(s0.row);
+            setTimeout(() => { if (act === 'ok') s0.row.querySelector('input[type=checkbox]').click(); else if (act === 'del') s0.row.querySelector('.x').click(); }, 70);
+          } else if (Math.abs(s0.dx) > 70) {
+            const step = ui.cal === 'day' ? 1 : 7;
+            ui.selected = addDays(ui.selected, s0.dx < 0 ? step : -step);
+            render();
+            const m = $('main').firstChild; if (m) m.classList.add('c-enter', ...(s0.dx > 0 ? ['from-left'] : []));
+          }
+        });
+        document.addEventListener('pointercancel', () => { if (g) reset(g.row); g = null; });
+      })();
       gateMode();
       load();
     </script>

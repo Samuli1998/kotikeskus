@@ -39,5 +39,55 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Kauppalista",
+      "short_name": "Kauppalista",
+      "url": "./?avaa=kauppalista",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Uusi tapahtuma",
+      "short_name": "Tapahtuma",
+      "url": "./?avaa=tapahtuma",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Viikon ruoat",
+      "short_name": "Ruoat",
+      "url": "./?avaa=ruoka",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kotityöt",
+      "short_name": "Kotityöt",
+      "url": "./?avaa=kotityot",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
