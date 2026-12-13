@@ -412,6 +412,37 @@
       }
       @media (prefers-reduced-motion: reduce) { .c-enter, .c-enter .bt, .c-enter .card, .c-enter .rcard, .check.c-out { animation: none; } .check, .topbar { transition: none; } }
       @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .btn:active, .chip:active, .cs-chip:active, .tile:active, .bt:active, .rcard:active { transform: none; } }
+      /* --- Puhelin: tiivis näkymä ja kiinnitetty alapalkki --- */
+      aside .brand { cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px; }
+      @media (max-width: 900px) {
+        aside { flex-wrap: nowrap; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; }
+        aside .brand .logo { width: 32px; height: 32px; }
+        aside .brand small { display: none; }
+        aside .brand b { font-size: 17px; }
+        aside .spaces { width: 150px; }
+        .sync { font-size: 0; gap: 0; order: 2; }
+        .sync.off, .sync.busy { font-size: 11px; gap: 4px; }
+        main { padding: 12px 14px calc(92px + env(safe-area-inset-bottom)); }
+        h1 { font-size: 25px; margin: 2px 0 4px; }
+        .sub { font-size: 13px; margin-bottom: 10px; }
+        .kicker { font-size: 10.5px; }
+        .bento { gap: 8px; margin-bottom: 10px; }
+        .bt { min-height: 88px; padding: 11px 12px; border-radius: 20px; gap: 2px; }
+        .bt b { font-size: 16px; }
+        .bt .big { font-size: 28px; }
+        .bt .emo { font-size: 24px; }
+        .bt small { font-size: 11.5px; }
+        .card { padding: 12px 14px; border-radius: 20px; }
+        .card-head { margin-bottom: 6px; }
+        .stack, .grid2 { gap: 10px; }
+        .check { padding: 6px 0; }
+        .tabbar { left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 0 -6px 24px #0003; }
+        .tabbar button { min-height: 56px; align-content: center; gap: 3px; font-size: 12px; border-radius: 16px; color: #c9c2b8; padding: 4px 0; }
+        .tabbar button .icon { width: 24px; height: 24px; }
+        .tabbar button[aria-current='true'] { color: #1d1b19; background: var(--t-yellow); }
+        .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+        .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+      }
     </style>
   </head>
   <body>
@@ -1985,6 +2016,12 @@
       $('sNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPerson(); } });
       $('setForm').addEventListener('submit', () => { state.me = $('sMe').value.trim() || state.me; state.merge = $('sMerge').checked; commit(); });
 
+      // Logo vie aina etusivulle (Tänään)
+      const brandEl = document.querySelector('aside .brand');
+      brandEl.setAttribute('role', 'button'); brandEl.tabIndex = 0; brandEl.setAttribute('aria-label', 'Etusivulle');
+      const goHome = () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); ui.view = 'today'; render(); scrollTo({ top: 0, behavior: 'smooth' }); };
+      brandEl.addEventListener('click', goHome);
+      brandEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } });
       document.querySelectorAll('[data-space]').forEach((b) => b.addEventListener('click', () => { ui.space = b.dataset.space; ui.filter = null; render(); }));
       setInterval(() => { if (!document.querySelector('dialog[open]') && !document.activeElement?.matches('input')) { pruneDone(); render(); } }, 60000);
       setInterval(() => { if (cloud.user && !document.hidden) refresh(false); }, 20000);
