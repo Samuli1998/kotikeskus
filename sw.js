@@ -1,6 +1,6 @@
 // Kotikeskus: sovelluksen runko välimuistiin, jotta sivu aukeaa myös ilman verkkoa (tiedot tulevat Supabasesta).
-const CACHE = 'kotikeskus-v26';
-const SHELL = ['./', 'index.html', 'supabase.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
+const CACHE = 'kotikeskus-v27';
+const SHELL = ['./', 'index.html', 'supabase.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'badge-96.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -18,14 +18,17 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Kotikeskus', body: e.data ? e.data.text() : '' }; }
+  const base = self.registration.scope;
   e.waitUntil(self.registration.showNotification(d.title || 'Kotikeskus', {
-    body: d.body || '', tag: d.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: './' },
+    body: d.body || '', tag: d.tag, icon: base + 'icon-192.png', badge: base + 'badge-96.png', data: { url: base + (d.url || '') }, renotify: !!d.tag,
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
     const c = cs.find((x) => x.url.startsWith(self.registration.scope));
-    return c ? c.focus() : self.clients.openWindow(self.registration.scope);
+    if (c) { c.focus(); if ('navigate' in c && url !== self.registration.scope) return c.navigate(url).catch(() => {}); return; }
+    return self.clients.openWindow(url);
   }));
 });
