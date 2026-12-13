@@ -479,12 +479,12 @@
       // ---------- Kauppalista reaaliajassa (taulu grocery_items + Supabase Realtime) ----------
       // Jokainen tuote on oma rivinsä: kuittaukset eivät törmää, ja muutokset tulevat muille heti (postgres_changes).
       const G = { ready: false, snap: new Map(), chan: null, hid: null, busy: false, again: false, pendingRender: false };
-      const toRow = (x) => ({ id: x.id, text: String(x.text || '').slice(0, 120) || '?', qty: String(x.qty || '').slice(0, 60), cat: x.cat || 'Muut', src: String(x.from || '').slice(0, 300), done: !!x.done });
-      const fromRow = (r) => ({ id: r.id, text: r.text, qty: r.qty, cat: r.cat, from: r.src, done: r.done, doneBy: r.done_by });
-      const rowKey = (r) => JSON.stringify([r.text, r.qty, r.cat, r.src, r.done]);
+      const toRow = (x) => ({ id: x.id, text: String(x.text || '').slice(0, 120) || '?', qty: String(x.qty || '').slice(0, 60), cat: x.cat || 'Muut', src: String(x.from || '').slice(0, 300), done: !!x.done, rid: x.rid || '', serv: x.rid ? x.serv : null, bqty: x.rid && x.bqty != null ? x.bqty : null, bunit: x.rid ? String(x.bunit || '').slice(0, 20) : '', rserv: x.rid ? x.rserv : null });
+      const fromRow = (r) => ({ id: r.id, text: r.text, qty: r.qty, cat: r.cat, from: r.src, done: r.done, doneBy: r.done_by, ...(r.rid ? { rid: r.rid, serv: r.serv, bqty: r.bqty == null ? null : Number(r.bqty), bunit: r.bunit || '', rserv: r.rserv } : {}) });
+      const rowKey = (r) => JSON.stringify([r.text, r.qty, r.cat, r.src, r.done, r.rid || '', r.serv ?? null, r.bqty == null ? null : Number(r.bqty), r.bunit || '', r.rserv ?? null]);
       async function loadGrocery() {
         if (!cloud.household) return;
-        const { data, error } = await sb.from('grocery_items').select('id,text,qty,cat,src,done,done_by,created_at').order('created_at');
+        const { data, error } = await sb.from('grocery_items').select('id,text,qty,cat,src,done,done_by,rid,serv,bqty,bunit,rserv,created_at').order('created_at');
         if (error) { if (!G.ready) console.warn('grocery_items:', error.message); return; }
         const local = state.spaces.perhe.grocery || [];
         if (!G.ready && !data.length && local.length) { G.ready = true; G.snap = new Map(); syncGrocery(); save(); return; } // siirto dokumentista tauluun
@@ -509,7 +509,7 @@
         const gone = [...G.snap.keys()].filter((id) => !ids.has(id));
         let ok = true;
         if (rows.length) {
-          const { data, error } = await sb.from('grocery_items').upsert(rows).select('id,text,qty,cat,src,done,done_by');
+          const { data, error } = await sb.from('grocery_items').upsert(rows).select('id,text,qty,cat,src,done,done_by,rid,serv,bqty,bunit,rserv');
           if (error) ok = false;
           else data.forEach((r) => { G.snap.set(r.id, rowKey(r)); const x = cur.find((y) => y.id === r.id); if (x) x.doneBy = r.done_by; });
         }
@@ -1118,18 +1118,28 @@
       const recipeById = (id) => id && sp().recipes.find((r) => r.id === id);
       const ingText = (r) => (r.ingredients || []).map((i) => [i.qty != null ? String(i.qty).replace('.', ',') : '', i.unit, i.name].filter(Boolean).join(' ')).join('\n');
 
+      // Reseptin ainekset kauppalistalle: jokainen aines on oma rivinsä (id r:<resepti>:<aines>), jossa on perusmäärä
+      // reseptin omalle annosmäärälle. Annosmäärän muutos laskee määrät uudelleen eikä lisää rivejä.
+      const slugOf = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 22) || 'x';
+      const listServ = (rid) => { const x = sp().grocery.find((g) => g.rid === rid && !g.done); return x ? x.serv : null; };
       function addRecipeToList(r, serv) {
-        const f = (serv || r.servings || 1) / (r.servings || 1);
+        const base = r.servings || 4;
+        serv = Math.max(1, Math.min(200, serv || base));
         let n = 0;
         (r.ingredients || []).forEach((i) => {
           if (/^(vettä|vesi|suolaa|suola|pippuria)$/i.test(i.name)) return;
-          const ex = sp().grocery.find((g) => !g.done && g.text.toLowerCase() === i.name.toLowerCase());
-          const qty = fmtQ(i.qty, i.unit, f);
-          if (ex) { if (qty && !String(ex.qty || '').includes(qty)) ex.qty = [ex.qty, qty].filter(Boolean).join(' + '); ex.from = [...new Set([...(ex.from || '').split(', ').filter(Boolean), r.name])].join(', '); }
-          else sp().grocery.push({ id: uid(), text: i.name, qty, cat: i.cat || guessCat(i.name), from: r.name, done: false });
+          const id = `r:${r.id}:${slugOf(i.name)}`;
+          let x = sp().grocery.find((g) => g.id === id);
+          if (x && x.done) { sp().grocery = sp().grocery.filter((g) => g !== x); x = null; }   // ostettu → uusi rivi
+          if (!x) { x = { id, text: i.name, cat: i.cat || guessCat(i.name), done: false }; sp().grocery.push(x); }
+          Object.assign(x, { from: r.name, rid: r.id, serv, bqty: i.qty, bunit: i.unit || '', rserv: base, qty: fmtQ(i.qty, i.unit, serv / base) });
           n++;
         });
         return n;
+      }
+      function setListServ(rid, serv) {
+        serv = Math.max(1, Math.min(200, serv));
+        sp().grocery.forEach((x) => { if (x.rid === rid && !x.done) { x.serv = serv; x.qty = fmtQ(x.bqty, x.bunit, serv / (x.rserv || serv)); } });
       }
 
       function viewMeals() {
@@ -1152,7 +1162,8 @@
             el('span', {}, el('button', { type: 'button', class: 'btn round', 'aria-label': 'Edellinen viikko', onclick: () => { ui.selected = addDays(ui.selected, -7); render(); } }, '‹'), ' ',
               el('button', { type: 'button', class: 'btn round', 'aria-label': 'Seuraava viikko', onclick: () => { ui.selected = addDays(ui.selected, 7); render(); } }, '›'))),
           planned.length ? el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-bottom:10px', onclick: () => {
-            let n = 0; planned.forEach((r) => { n += addRecipeToList(r); }); commit(); toast(`${planned.length} reseptin ainekset (${n}) lisätty kauppalistalle`);
+            const times = new Map(); planned.forEach((r) => times.set(r, (times.get(r) || 0) + 1));   // sama resepti kahdesti = tuplamäärä
+            let n = 0; times.forEach((k, r) => { n += addRecipeToList(r, (r.servings || 4) * k); }); commit(); toast(`${times.size} reseptin ainekset (${n}) lisätty kauppalistalle`);
           } }, '🛒 Lisää viikon reseptien ainekset kauppalistalle') : null,
           el('div', { class: 'meals' }, days.map((d, i) => {
             const r = recipeById(sp().mealRecipe[d]);
@@ -1199,12 +1210,22 @@
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
         const cats = CATS.filter((c) => g.some((x) => (x.cat || 'Muut') === c && !x.done));
         const done = g.filter((x) => x.done);
-        const srcs = [...new Set(g.filter((x) => !x.done && x.from).flatMap((x) => x.from.split(', ')))];
+        const rids = [...new Set(g.filter((x) => !x.done && x.rid).map((x) => x.rid))];
+        const srcs = [...new Set(g.filter((x) => !x.done && x.from && !x.rid).flatMap((x) => x.from.split(', ')))];
+        const recRow = (rid) => {
+          const x = g.find((y) => y.rid === rid && !y.done), r = recipeById(rid), sv = x.serv || 1;
+          return el('div', { class: 'check' }, el('span', { class: 'txt' }, `${r ? r.emoji || '🍽️' : '🍽️'} ${r ? r.name : x.from}`),
+            el('span', { style: 'display:flex;gap:8px;align-items:center' },
+              el('button', { type: 'button', class: 'btn round', 'aria-label': 'Vähemmän annoksia', onclick: () => { setListServ(rid, sv - 1); commit(); } }, '−'),
+              el('b', { style: 'min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums' }, `${sv} annosta`),
+              el('button', { type: 'button', class: 'btn round', 'aria-label': 'Enemmän annoksia', onclick: () => { setListServ(rid, sv + 1); commit(); } }, '+')));
+        };
         const row = (x) => checkRow(x.done, x.qty ? `${x.text} · ${x.qty}` : x.text, [x.done && x.doneBy ? `✓ ${x.doneBy}` : '', x.from ? `🍽 ${x.from}` : ''].filter(Boolean).join(' · '), () => { x.done = !x.done; commit(); }, () => { sp().grocery = sp().grocery.filter((y) => y !== x); commit(); });
         return el('div', {},
           el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-bottom:10px', onclick: shareList }, '📤 Jaa kauppalista viestillä'),
           el('section', { class: 'card' }, el('div', { class: 'addrow', style: 'margin-top:0' }, inp, el('button', { type: 'button', class: 'btn round primary', 'aria-label': 'Lisää', onclick: add }, '+')),
             srcs.length ? el('div', { class: 'chips', style: 'margin:10px 0 0' }, srcs.map((s0) => el('span', { class: 'chip' }, `🍽 ${s0}`))) : null),
+          rids.length ? el('section', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'kicker', style: 'margin-bottom:4px' }, 'Resepteistä · muuta annosmäärää'), rids.map(recRow)) : null,
           !cats.length && !done.length ? el('div', { class: 'card empty', style: 'margin-top:12px' }, 'Lista on tyhjä. Lisää tuotteita tai avaa resepti ja valitse "Lisää ainekset kauppalistalle".') : null,
           cats.map((c) => el('section', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'kicker', style: 'margin-bottom:4px' }, c),
             g.filter((x) => (x.cat || 'Muut') === c && !x.done).map(row))),
@@ -1214,7 +1235,7 @@
 
       // Reseptin katselu (annosmäärä, ainekset, lisäys kauppalistalle ja viikolle)
       let viewing = null, vServ = 4;
-      function openRecipe(r) { viewing = r; vServ = r.servings || 4; drawRecipe(); $('rDlg').showModal(); }
+      function openRecipe(r) { viewing = r; vServ = listServ(r.id) || r.servings || 4; drawRecipe(); $('rDlg').showModal(); }
       function drawRecipe() {
         const r = viewing, f = vServ / (r.servings || 1);
         const days = WD.map((w, i) => addDays(monday(today()), i)).concat(WD.map((w, i) => addDays(monday(today()), i + 7))).filter((d) => d >= today()).slice(0, 8);
@@ -1227,7 +1248,9 @@
               el('b', {}, String(vServ)), el('button', { type: 'button', class: 'btn round', 'aria-label': 'Enemmän', onclick: () => { vServ++; drawRecipe(); } }, '+'))),
           el('div', { class: 'kicker' }, 'Ainekset'),
           ...(r.ingredients || []).map((i) => el('div', { class: 'check' }, el('span', { class: 'txt' }, i.name), el('b', { style: 'font-variant-numeric:tabular-nums' }, fmtQ(i.qty, i.unit, f)))),
-          el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-top:12px', onclick: () => { const n = addRecipeToList(r, vServ); commit(); $('rDlg').close(); toast(`${r.name}: ${n} ainesta lisätty kauppalistalle`); } }, '🛒 Lisää ainekset kauppalistalle'),
+          listServ(r.id) ? el('p', { class: 'sub', style: 'margin:10px 0 0' }, `Kauppalistalla nyt ${listServ(r.id)} annosta.`) : null,
+          el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-top:12px', onclick: () => { const had = listServ(r.id), n = addRecipeToList(r, vServ); commit(); $('rDlg').close(); toast(had ? `${r.name}: kauppalista päivitetty ${vServ} annokselle` : `${r.name}: ${n} ainesta lisätty kauppalistalle (${vServ} annosta)`); } },
+            listServ(r.id) ? `🛒 Päivitä kauppalista (${vServ} annosta)` : `🛒 Lisää ainekset kauppalistalle (${vServ} annosta)`),
           el('div', { class: 'addrow' }, daySel, el('button', { type: 'button', class: 'btn', onclick: () => { sp().mealRecipe[daySel.value] = r.id; sp().meals[daySel.value] = r.name; commit(); $('rDlg').close(); toast(`${r.name} lisätty ruokalistalle`); } }, '📅 Ruokalistalle')),
           r.steps ? el('div', {}, el('div', { class: 'kicker', style: 'margin-top:14px' }, 'Valmistus'), el('ol', { style: 'padding-left:20px;margin:6px 0' }, r.steps.split('\n').filter((x) => x.trim()).map((x) => el('li', { style: 'margin-bottom:6px' }, x.replace(/^\d+[.)]\s*/, ''))))) : null,
           r.source ? el('p', { class: 'sub' }, 'Lähde: ', /^https?:\/\//.test(r.source) ? el('a', { href: r.source, target: '_blank', rel: 'noopener' }, r.source) : r.source) : null,
