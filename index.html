@@ -431,6 +431,7 @@
         }
       }
       function applyLoad(r) {
+        cloud.docData = (r.perhe && r.perhe.data) || {};
         cloud.household = r.household || null;
         cloud.members = r.members || [];
         for (const k of ['perhe', 'oma']) {
@@ -551,8 +552,8 @@
       // ---------- Perheen kokoelmat reaaliajassa (taulu family_items + Realtime) ----------
       // Kalenteri, kotityöt, kuittaukset, tähdet, rutiinit ja muistilista: jokainen tapahtuma / työ / kuittaus on oma
       // rivinsä, joten samanaikaiset muutokset eivät törmää ja muut näkevät ne heti.
-      const FCOLLS = ['events', 'jobs', 'jobDone', 'stars', 'routines', 'routineDone', 'bring'];
-      const FKIND = { events: 'list', jobs: 'list', routines: 'list', bring: 'list', jobDone: 'set', routineDone: 'set', stars: 'map' };
+      const FCOLLS = ['events', 'jobs', 'jobDone', 'stars', 'routines', 'routineDone', 'bring', 'recipes', 'meals', 'mealRecipe'];
+      const FKIND = { events: 'list', jobs: 'list', routines: 'list', bring: 'list', recipes: 'list', jobDone: 'set', routineDone: 'set', stars: 'map', meals: 'map', mealRecipe: 'map' };
       const F = { ready: false, snap: new Map(), busy: false, again: false, chan: null, hid: null };
       const fkey = (c, id) => c + '\u0001' + id;
       function stripFamily(d) { if (!F.ready) return d; const o = { ...d }; FCOLLS.forEach((c) => { o[c] = FKIND[c] === 'list' ? [] : {}; }); return o; }
@@ -581,16 +582,16 @@
         if (!cloud.household) return;
         const { data, error } = await sb.from('family_items').select('coll,id,data');
         if (error) { if (!F.ready) console.warn('family_items:', error.message); return; }
-        if (!F.ready && !data.length) {   // ensimmäinen kerta: siirto dokumentista riveiksi
-          F.ready = true; F.snap = new Map();
-          if (FCOLLS.some((c) => rowsOf(c, state.spaces.perhe).size)) { syncFamily(); save(); }
-          subscribeFamily(); return;
-        }
+        const wasReady = F.ready;
         F.ready = true;
-        if (F.busy || familyPending()) { subscribeFamily(); return; }
-        FCOLLS.forEach((c) => { state.spaces.perhe[c] = FKIND[c] === 'list' ? [] : {}; });
+        if (wasReady && (F.busy || familyPending())) { subscribeFamily(); return; }
+        // Kokoelma, jolla ei vielä ole rivejä mutta perheen dokumentissa on tietoa → siirretään riveiksi (kerran)
+        const doc = cloud.docData || {};
+        const migrate = FCOLLS.filter((c) => !data.some((r) => r.coll === c) && rowsOf(c, doc).size);
+        FCOLLS.forEach((c) => { state.spaces.perhe[c] = migrate.includes(c) ? JSON.parse(JSON.stringify(doc[c])) : (FKIND[c] === 'list' ? [] : {}); });
         F.snap = new Map();
         data.forEach((r) => { if (!FKIND[r.coll]) return; F.snap.set(fkey(r.coll, r.id), JSON.stringify(r.data)); applyRow(r.coll, r.id, r.data); });
+        if (migrate.length) { syncFamily(); save(); }
         subscribeFamily();
       }
       function familyDiff() {
