@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "fi.kotikeskus.app",
+    "sha256_cert_fingerprints": ["15:1D:87:4F:BE:4E:A1:5D:DE:08:40:3C:D9:0E:13:12:B8:38:C2:B7:C3:AE:EF:E2:46:D4:9D:59:33:56:F6:F0"]
+  }
+}]
