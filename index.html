@@ -807,23 +807,24 @@
         ['talous', 'Talous', 'Budjetti, yhteiset kulut, laskut ja tiliotteen tuonti'],
         ['koti', 'Koti', 'Kodin ylläpito ja rutiinit'],
         ['koira', 'Koira', 'Päivän kuittaukset, ruoan riittävyys ja koiran terveys (Koti-välilehdellä)'],
+        ['kodinhoito', 'Kodinhoito', 'Siivous ja muut toistuvat kotityöt aikuisille: viikoittain, 2 viikon välein tai kuukausittain, vuorotellen'],
         ['lapset', 'Lapset', 'Kotityöt, tähdet ja tähtipalkinnot lapsille'],
       ];
-      const MOD_DEFAULT = { ruoka: true, talous: true, koti: true, koira: true, lapset: false };
+      const MOD_DEFAULT = { ruoka: true, talous: true, koti: true, koira: true, kodinhoito: false, lapset: false };
       const mods = () => ({ ...MOD_DEFAULT, ...(state.spaces.perhe.modules || {}) });
       const modOn = (k) => !!mods()[k];
       const NAV = {
         get perhe() {
           const m = mods();
           return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ...(m.ruoka ? [['meals', 'Ruoka']] : []), ...(m.talous ? [['money', 'Talous']] : []),
-            ...(m.koti || m.koira ? [['home', 'Koti']] : []), ...(m.lapset ? [['jobs', 'Lapset']] : [])];
+            ...(m.koti || m.koira || m.kodinhoito ? [['home', 'Koti']] : []), ...(m.lapset ? [['jobs', 'Lapset']] : [])];
         },
         get oma() { return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ['routines', 'Rutiinit'], ['todos', 'Tehtävät'], ...(modOn('talous') ? [['money', 'Talous']] : [])]; },
       };
       // Alapalkkiin mahtuu 5: jos osioita on enemmän, viimeisenä on "Lisää", joka avaa loput
       const navTabs = () => { const all = NAV[ui.space]; return all.length <= 5 ? { tabs: all, more: [] } : { tabs: all.slice(0, 4), more: all.slice(4) }; };
 
-      const blankSpace = () => ({ people: [], events: [], routines: [], routineDone: {}, jobs: [], jobDone: {}, stars: {}, todos: [], meals: {}, mealRecipe: {}, recipes: [], grocery: [], bring: [], rewards: [], pantry: [], recipeImg: {}, expenses: [], bills: [], care: [], dogDone: {}, finance: null });
+      const blankSpace = () => ({ people: [], events: [], routines: [], routineDone: {}, jobs: [], jobDone: {}, stars: {}, chores: [], choreDone: {}, todos: [], meals: {}, mealRecipe: {}, recipes: [], grocery: [], bring: [], rewards: [], pantry: [], recipeImg: {}, expenses: [], bills: [], care: [], dogDone: {}, finance: null });
       let state = { version: 2, me: '', merge: true, spaces: { perhe: blankSpace(), oma: blankSpace() } };
       let ui = { space: 'perhe', view: 'today', cal: 'month', selected: iso(new Date()), filter: null };
       try { const u0 = JSON.parse(localStorage.getItem('kotikeskus-ui') || '{}'); if (u0.calV !== 2) delete u0.cal; Object.assign(ui, u0, { selected: iso(new Date()) }); } catch {}
@@ -1063,8 +1064,8 @@
       // ---------- Perheen kokoelmat reaaliajassa (taulu family_items + Realtime) ----------
       // Kalenteri, kotityöt, kuittaukset, tähdet, rutiinit ja muistilista: jokainen tapahtuma / työ / kuittaus on oma
       // rivinsä, joten samanaikaiset muutokset eivät törmää ja muut näkevät ne heti.
-      const FCOLLS = ['events', 'jobs', 'jobDone', 'stars', 'routines', 'routineDone', 'bring', 'recipes', 'meals', 'mealRecipe', 'recipeImg', 'expenses', 'bills', 'care', 'dogDone'];
-      const FKIND = { events: 'list', jobs: 'list', routines: 'list', bring: 'list', recipes: 'list', jobDone: 'set', routineDone: 'set', stars: 'map', meals: 'map', mealRecipe: 'map', recipeImg: 'map', expenses: 'list', bills: 'list', care: 'list', dogDone: 'map' };
+      const FCOLLS = ['events', 'jobs', 'jobDone', 'stars', 'routines', 'routineDone', 'bring', 'recipes', 'meals', 'mealRecipe', 'recipeImg', 'expenses', 'bills', 'care', 'dogDone', 'chores', 'choreDone'];
+      const FKIND = { events: 'list', jobs: 'list', routines: 'list', bring: 'list', recipes: 'list', jobDone: 'set', routineDone: 'set', stars: 'map', meals: 'map', mealRecipe: 'map', recipeImg: 'map', expenses: 'list', bills: 'list', care: 'list', dogDone: 'map', chores: 'list', choreDone: 'map' };
       const F = { ready: false, snap: new Map(), busy: false, again: false, chan: null, hid: null };
       const fkey = (c, id) => c + '\u0001' + id;
       function stripFamily(d) { if (!F.ready) return d; const o = { ...d }; FCOLLS.forEach((c) => { o[c] = FKIND[c] === 'list' ? [] : {}; }); return o; }
@@ -1303,7 +1304,7 @@
         $('sideNav').replaceChildren(...NAV[ui.space].map((x) => navBtn(x)), navBtn(['settings', 'Asetukset']));
         { const { tabs, more } = navTabs();
           const moreBtn = more.length ? el('button', { type: 'button', 'aria-current': String(more.some(([v]) => v === ui.view)), onclick: openMore }, icon('more'), el('span', {}, 'Lisää')) : null;
-          $('tabbar').replaceChildren(...tabs.map((x) => navBtn(x, true)), moreBtn); }
+          fill($('tabbar'), tabs.map((x) => navBtn(x, true)), moreBtn); }
         $('legend').replaceChildren(
           ui.space === 'perhe' ? el('h4', {}, 'Perhe') : el('h4', {}, 'Kalenterit'),
           ...(ui.space === 'perhe'
@@ -1339,7 +1340,7 @@
       const FAB_SHORT = { 'Uusi tapahtuma': 'Tapahtuma', 'Uusi rutiini': 'Rutiini', 'Uusi tehtävä': 'Tehtävä', 'Uusi kulu': 'Kulu', 'Uusi kotityö': 'Kotityö', 'Uusi ylläpitotehtävä': 'Ylläpito', 'Valitse ruoka': 'Ruoka', 'Uusi resepti': 'Resepti', 'Lisää tuote': 'Tuote' };
       function fabLabel() {
         if (ui.view === 'meals') return { viikko: 'Valitse ruoka', reseptit: 'Uusi resepti', kauppalista: '' }[ui.food || 'viikko'];
-        return { today: 'Uusi tapahtuma', calendar: 'Uusi tapahtuma', routines: 'Uusi rutiini', jobs: 'Uusi kotityö', todos: '', money: 'Uusi kulu', home: ui.home === 'rutiinit' ? '' : 'Uusi ylläpitotehtävä' }[ui.view] || '';
+        return { today: 'Uusi tapahtuma', calendar: 'Uusi tapahtuma', routines: 'Uusi rutiini', jobs: 'Uusi kotityö', todos: '', money: 'Uusi kulu', home: ui.home === 'rutiinit' ? '' : ui.home === 'siivous' ? 'Uusi kotityö' : 'Uusi ylläpitotehtävä' }[ui.view] || '';
       }
       function focusField(sel) {
         const n = document.querySelector(sel);
@@ -1351,7 +1352,7 @@
         if (ui.view === 'today' || ui.view === 'calendar') return openEvent(null, ui.view === 'calendar' ? ui.selected : today());
         if (ui.view === 'money') return openExpense();
         if (ui.view === 'jobs') return openJob();
-        if (ui.view === 'home') return openCare(null, ui.home === 'koira' ? 'dog' : 'home');
+        if (ui.view === 'home') return ui.home === 'siivous' ? openChore(null) : openCare(null, ui.home === 'koira' ? 'dog' : 'home');
         if (ui.view === 'routines') return viewRoutines.openAdd && viewRoutines.openAdd();
         if (ui.view === 'todos') return focusField('#main input[placeholder="Uusi tehtävä"]');
         if (ui.view === 'meals') {
@@ -1395,6 +1396,7 @@
         );
         const right = el('div', { class: 'stack' }, routinesCard(d, innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3));
         if (ui.space === 'perhe') {
+          if (modOn('kodinhoito')) right.append(choreStrip());
           if (modOn('lapset')) right.append(kidsStrip(d));
           right.append(bringRow(d));
         } else {
@@ -2111,7 +2113,7 @@
         const h = P(), dog = h.dog, d = today(), dd = (h.dogDone ||= {});
         const left = dog.food && dog.food.bought && dog.food.lasts ? Number(dog.food.lasts) - Math.round((parse(d) - parse(dog.food.bought)) / 864e5) : null;
         const toList = () => { if (!h.grocery.some((g) => !g.done && /koiranruoka/i.test(g.text))) h.grocery.push({ id: uid(), text: 'Koiranruoka', qty: '', cat: 'Muut', from: '', done: false }); commit(); toast('Koiranruoka lisätty kauppalistalle'); };
-        const tabs = [...(modOn('koira') ? [['koira', dog.name]] : []), ...(modOn('koti') ? [['hoito', 'Hoidettavaa'], ['rutiinit', 'Rutiinit']] : [])];
+        const tabs = [...(modOn('koira') ? [['koira', dog.name]] : []), ...(modOn('kodinhoito') ? [['siivous', 'Siivous']] : []), ...(modOn('koti') ? [['hoito', 'Hoidettavaa'], ['rutiinit', 'Rutiinit']] : [])];
         if (!tabs.some(([k]) => k === ui.home)) ui.home = tabs[0] ? tabs[0][0] : 'hoito';
         const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Koti', style: 'margin-bottom:10px' }, tabs.map(([k, n]) =>
           el('button', { type: 'button', 'aria-pressed': String(ui.home === k), onclick: () => { ui.home = k; render(); } }, n)));
@@ -2134,8 +2136,66 @@
               : el('div', { class: 'warn' }, el('span', { class: 'sp' }, 'Seuraa ruoan riittävyyttä'), el('button', { type: 'button', class: 'btn', onclick: () => { dog.food = { lasts: (dog.food && dog.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään'))) : null,
           tab === 'koira' ? careCard('dog', 'Koiran terveys') : null,
           tab === 'hoito' ? careCard('home', 'Kodin ylläpito') : null,
+          tab === 'siivous' ? choresCard() : null,
           tab === 'rutiinit' ? el('div', { style: 'margin-bottom:10px' }, routinesCard(d)) : null,
           tab === 'rutiinit' ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: () => { ui.view = 'routines'; render(); scrollTo(0, 0); } }, ...withIco('repeat', 'Kaikki rutiinit')) : null);
+      }
+
+      // ---------- Kodinhoito (moduuli): toistuvat siivous- ja kotityöt aikuisille ----------
+      // Työllä on jakso (viikko / 2 viikkoa / kuukausi). Kuittaus tallentuu jaksoavaimella, joten lista "nollautuu" itsestään.
+      const CHORE_EVERY = [['week', 'Joka viikko'], ['2week', 'Joka toinen viikko'], ['month', 'Kerran kuussa']];
+      const CHORE_LABEL = Object.fromEntries(CHORE_EVERY);
+      function periodKey(every, d = today()) {
+        const dt = parse(d);
+        if (every === 'month') return d.slice(0, 7);
+        const w = weekNo(dt), y = dt.getFullYear();
+        return every === '2week' ? `${y}-F${Math.ceil(w / 2)}` : `${y}-W${w}`;
+      }
+      const periodIdx = (every, d = today()) => { const dt = parse(d); return every === 'month' ? dt.getFullYear() * 12 + dt.getMonth() : Math.floor((parse(d) - parse('2024-01-01')) / (every === '2week' ? 14 : 7) / 864e5); };
+      function choreWho(c) {
+        const ppl = P().people;
+        if (c.who === 'rotate') return ppl.length ? ppl[periodIdx(c.every) % ppl.length] : '';
+        return c.who || '';
+      }
+      const choreKey = (c) => `${periodKey(c.every)}|${c.id}`;
+      const choresNow = () => (P().chores || []).slice().sort((a, b) => (CHORE_EVERY.findIndex(([k]) => k === a.every) - CHORE_EVERY.findIndex(([k]) => k === b.every)) || a.title.localeCompare(b.title, 'fi'));
+      function choreStrip() {
+        const cs = choresNow(), dd = P().choreDone || {}, n = cs.filter((c) => dd[choreKey(c)]).length;
+        const mine = cs.filter((c) => !dd[choreKey(c)] && (!choreWho(c) || choreWho(c) === state.me));
+        return el('button', { type: 'button', class: 'mealbtn', style: 'display:flex;align-items:center;gap:10px', onclick: () => { ui.view = 'home'; ui.home = 'siivous'; render(); } },
+          ln('house'), el('span', { style: 'flex:1' }, 'Siivous ja kotityöt', el('small', {}, cs.length ? (mine.length ? `Sinulla: ${mine.slice(0, 2).map((c) => c.title).join(', ')}${mine.length > 2 ? ' …' : ''}` : 'Omat tehty tällä jaksolla ✓') : 'Ei vielä töitä')), cs.length ? el('b', {}, `${n}/${cs.length}`) : null);
+      }
+      function choresCard() {
+        const cs = choresNow(), dd = (P().choreDone ||= {});
+        const groups = CHORE_EVERY.map(([k, n]) => [n, cs.filter((c) => c.every === k)]).filter(([, l]) => l.length);
+        return el('section', { class: 'card' },
+          el('div', { class: 'card-head' }, el('h2', {}, 'Siivous ja kotityöt'), el('button', { type: 'button', class: 'linkbtn', onclick: () => openChore(null) }, '+ Lisää')),
+          groups.length ? groups.map(([n, l]) => [el('div', { class: 'kicker', style: 'margin:6px 0 2px' }, n), l.map((c) => {
+            const k = choreKey(c), done = dd[k], who = choreWho(c);
+            return el('label', { class: `check${done ? ' done' : ''}` },
+              el('input', { type: 'checkbox', checked: !!done, onchange: (e) => { if (e.target.checked) dd[k] = { by: state.me || '', at: today() }; else delete dd[k]; commit(); if (e.target.checked && choresNow().every((x) => dd[choreKey(x)])) setTimeout(confetti, 200); } }),
+              el('span', { class: 'txt' }, c.title, el('div', { class: 'meta' }, [done ? `✓ ${done.by || 'tehty'} ${parse(done.at).getDate()}.${parse(done.at).getMonth() + 1}.` : '', who ? (c.who === 'rotate' ? `${who} (vuorossa)` : who) : 'kuka tahansa'].filter(Boolean).join(' · '))),
+              el('button', { type: 'button', class: 'x', 'aria-label': `Muokkaa ${c.title}`, onclick: (e) => { e.preventDefault(); openChore(c); } }, '✎'));
+          })]) : el('div', { class: 'empty' }, 'Ei vielä töitä. Lisää esimerkiksi imurointi, pyykit tai vessan pesu. Vuorottelu jakaa työn teille kahdelle vuoroviikoin.'));
+      }
+      function openChore(c) {
+        const ppl = P().people;
+        const title = el('input', { type: 'text', maxlength: 40, placeholder: 'esim. Imurointi', 'aria-label': 'Työ', value: c ? c.title : '' });
+        const every = el('select', { 'aria-label': 'Kuinka usein' }, CHORE_EVERY.map(([v, n]) => el('option', { value: v, selected: (c ? c.every : 'week') === v }, n)));
+        const who = el('select', { 'aria-label': 'Kuka tekee' }, [['', 'Kuka tahansa'], ...(ppl.length > 1 ? [['rotate', 'Vuorotellen']] : []), ...ppl.map((p) => [p, p])].map(([v, n]) => el('option', { value: v, selected: (c ? c.who : ppl.length > 1 ? 'rotate' : '') === v }, n)));
+        const saveC = () => {
+          if (!title.value.trim()) return toast('Anna työlle nimi.');
+          const v = { title: title.value.trim(), every: every.value, who: who.value };
+          const cur = c && (P().chores || []).find((x) => x.id === c.id);
+          if (cur) Object.assign(cur, v); else (P().chores ||= []).push({ id: uid(), ...v });
+          $('xDlg').close(); commit();
+        };
+        fill($('xBody'), el('h2', {}, c ? c.title : 'Uusi kotityö'), el('label', { class: 'field' }, 'Työ', title), every, who,
+          el('div', { class: 'actions' },
+            c ? el('button', { type: 'button', class: 'btn danger', onclick: () => { $('xDlg').close(); withUndo(`Poistettu: ${c.title}`, () => { P().chores = P().chores.filter((x) => x.id !== c.id); commit(); }); } }, 'Poista') : null,
+            el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
+            el('button', { type: 'button', class: 'btn primary', onclick: saveC }, 'Tallenna')));
+        $('xDlg').showModal();
       }
       function openCare(c, group) {
         const title = el('input', { type: 'text', maxlength: 40, placeholder: group === 'dog' ? 'esim. Kynsien leikkuu' : 'esim. Ikkunoiden pesu', 'aria-label': 'Tehtävä', value: c ? c.title : '' });
@@ -2864,7 +2924,7 @@
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && enhance(n)))).observe(document.body, { childList: true, subtree: true });
       // Ikkunan avautuessa päivitä näkyvät osat (vaihtoehdot voivat muuttua ennen avaamista)
       const _showModal = HTMLDialogElement.prototype.showModal;
-      HTMLDialogElement.prototype.showModal = function () { enhance(this); this.querySelectorAll('[data-kk]').forEach((n) => n._kkSync && n._kkSync()); return _showModal.call(this); };
+      HTMLDialogElement.prototype.showModal = function () { enhance(this); this.querySelectorAll('[data-kk]').forEach((n) => n._kkSync && n._kkSync()); const r = _showModal.call(this); if (!this.hasAttribute('tabindex')) this.tabIndex = -1; const a = document.activeElement; if (a && a.matches('input, textarea, select') && this.contains(a)) { a.blur(); this.focus({ preventScroll: true }); } return r; };
       // Paneelin taustan napautus sulkee katseluikkunat
       ['rDlg', 'xDlg', 'pkDlg'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).close(); }));
 
