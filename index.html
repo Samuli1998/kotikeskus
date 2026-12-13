@@ -421,10 +421,10 @@
       const cloud = { user: null, household: null, members: [], ver: { perhe: 0, oma: 0 }, saved: { perhe: '', oma: '' }, saving: false, dirty: false, online: true };
       const CACHE = 'kotikeskus-cache';
 
-      const docOf = (kind) => (kind === 'perhe' ? state.spaces.perhe : { settings: { me: state.me, merge: state.merge }, space: state.spaces.oma });
+      const docOf = (kind) => (kind === 'perhe' ? (G.ready ? { ...state.spaces.perhe, grocery: [] } : state.spaces.perhe) : { settings: { me: state.me, merge: state.merge }, space: state.spaces.oma });
       function applyDoc(kind, data) {
         data = data || {};
-        if (kind === 'perhe') state.spaces.perhe = { ...blankSpace(), ...data };
+        if (kind === 'perhe') state.spaces.perhe = { ...blankSpace(), ...data, grocery: G.ready ? state.spaces.perhe.grocery : (data.grocery || []) };
         else {
           state.spaces.oma = { ...blankSpace(), ...(data.space || {}) };
           if (data.settings) { state.me = data.settings.me || state.me; state.merge = data.settings.merge !== false; }
@@ -470,8 +470,83 @@
         const changed = force || data.perhe?.version !== cloud.ver.perhe || data.oma?.version !== cloud.ver.oma
           || JSON.stringify(data.members) !== JSON.stringify(cloud.members) || !!data.household !== !!cloud.household;
         if (changed && !cloud.dirty) { applyLoad(data); if (!document.querySelector('dialog[open]')) render(); }
+        await loadGrocery();
+        if (force) render(); else liveRender();
         syncBadge('');
       }
+      // ---------- Kauppalista reaaliajassa (taulu grocery_items + Supabase Realtime) ----------
+      // Jokainen tuote on oma rivinsä: kuittaukset eivät törmää, ja muutokset tulevat muille heti (postgres_changes).
+      const G = { ready: false, snap: new Map(), chan: null, hid: null, busy: false, again: false, pendingRender: false };
+      const toRow = (x) => ({ id: x.id, text: String(x.text || '').slice(0, 120) || '?', qty: String(x.qty || '').slice(0, 60), cat: x.cat || 'Muut', src: String(x.from || '').slice(0, 300), done: !!x.done });
+      const fromRow = (r) => ({ id: r.id, text: r.text, qty: r.qty, cat: r.cat, from: r.src, done: r.done, doneBy: r.done_by });
+      const rowKey = (r) => JSON.stringify([r.text, r.qty, r.cat, r.src, r.done]);
+      async function loadGrocery() {
+        if (!cloud.household) return;
+        const { data, error } = await sb.from('grocery_items').select('id,text,qty,cat,src,done,done_by,created_at').order('created_at');
+        if (error) { if (!G.ready) console.warn('grocery_items:', error.message); return; }
+        const local = state.spaces.perhe.grocery || [];
+        if (!G.ready && !data.length && local.length) { G.ready = true; G.snap = new Map(); syncGrocery(); save(); return; } // siirto dokumentista tauluun
+        G.ready = true;
+        if (G.busy || hasPendingGrocery()) return;
+        state.spaces.perhe.grocery = data.map(fromRow);
+        G.snap = new Map(data.map((r) => [r.id, rowKey(r)]));
+        subscribeGrocery();
+      }
+      function hasPendingGrocery() {
+        const cur = state.spaces.perhe.grocery || [];
+        if (cur.length !== G.snap.size) return true;
+        return cur.some((x) => G.snap.get(x.id) !== rowKey(toRow(x)));
+      }
+      async function syncGrocery() {
+        if (!G.ready || !cloud.household) return;
+        if (G.busy) { G.again = true; return; }
+        G.busy = true;
+        const cur = state.spaces.perhe.grocery || [];
+        const rows = cur.map(toRow).filter((r) => G.snap.get(r.id) !== rowKey(r));
+        const ids = new Set(cur.map((x) => x.id));
+        const gone = [...G.snap.keys()].filter((id) => !ids.has(id));
+        let ok = true;
+        if (rows.length) {
+          const { data, error } = await sb.from('grocery_items').upsert(rows).select('id,text,qty,cat,src,done,done_by');
+          if (error) ok = false;
+          else data.forEach((r) => { G.snap.set(r.id, rowKey(r)); const x = cur.find((y) => y.id === r.id); if (x) x.doneBy = r.done_by; });
+        }
+        if (gone.length) {
+          const { error } = await sb.from('grocery_items').delete().in('id', gone);
+          if (error) ok = false; else gone.forEach((id) => G.snap.delete(id));
+        }
+        G.busy = false;
+        if (!ok) { syncBadge('off'); setTimeout(syncGrocery, 8000); return; }
+        if (G.again) { G.again = false; syncGrocery(); }
+      }
+      function subscribeGrocery() {
+        const hid = cloud.household && cloud.household.id;
+        if (!hid || (G.chan && G.hid === hid) || typeof sb.channel !== 'function') return;
+        if (G.chan) sb.removeChannel(G.chan);
+        G.hid = hid;
+        G.chan = sb.channel('kk-grocery-' + hid)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'grocery_items', filter: 'household_id=eq.' + hid }, (pl) => {
+            const list = state.spaces.perhe.grocery || (state.spaces.perhe.grocery = []);
+            if (pl.eventType === 'DELETE') {
+              const id = pl.old && pl.old.id; if (!id) return;
+              G.snap.delete(id);
+              state.spaces.perhe.grocery = list.filter((x) => x.id !== id);
+            } else {
+              const r = pl.new; G.snap.set(r.id, rowKey(r));
+              const i = list.findIndex((x) => x.id === r.id);
+              if (i >= 0) list[i] = fromRow(r); else list.push(fromRow(r));
+            }
+            liveRender();
+          })
+          .subscribe();
+      }
+      // Ei piirretä kesken kirjoituksen tai avoimen ikkunan: piirto odottaa, kunnes käyttäjä on valmis
+      function liveRender() {
+        if (document.querySelector('dialog[open]') || (document.activeElement && document.activeElement.matches('input[type=text],textarea'))) { G.pendingRender = true; return; }
+        G.pendingRender = false; render();
+      }
+      document.addEventListener('focusout', () => { if (G.pendingRender) setTimeout(liveRender, 50); });
+
       let saveTimer;
       function save() { cloud.dirty = true; syncBadge('busy'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 400); }
       async function flush() {
@@ -508,7 +583,7 @@
           commit();
         } catch {}
       }
-      const commit = () => { save(); render(); };
+      const commit = () => { syncGrocery(); save(); render(); };
 
       // ---------- kirjautuminen ----------
       let signup = false;
@@ -1031,7 +1106,7 @@
         const cats = CATS.filter((c) => g.some((x) => (x.cat || 'Muut') === c && !x.done));
         const done = g.filter((x) => x.done);
         const srcs = [...new Set(g.filter((x) => !x.done && x.from).flatMap((x) => x.from.split(', ')))];
-        const row = (x) => checkRow(x.done, x.qty ? `${x.text} · ${x.qty}` : x.text, x.from ? `🍽 ${x.from}` : '', () => { x.done = !x.done; commit(); }, () => { sp().grocery = sp().grocery.filter((y) => y !== x); commit(); });
+        const row = (x) => checkRow(x.done, x.qty ? `${x.text} · ${x.qty}` : x.text, [x.done && x.doneBy ? `✓ ${x.doneBy}` : '', x.from ? `🍽 ${x.from}` : ''].filter(Boolean).join(' · '), () => { x.done = !x.done; commit(); }, () => { sp().grocery = sp().grocery.filter((y) => y !== x); commit(); });
         return el('div', {},
           el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-bottom:10px', onclick: shareList }, '📤 Jaa kauppalista viestillä'),
           el('section', { class: 'card' }, el('div', { class: 'addrow', style: 'margin-top:0' }, inp, el('button', { type: 'button', class: 'btn round primary', 'aria-label': 'Lisää', onclick: add }, '+')),
