@@ -233,10 +233,42 @@
         .tiles { grid-template-columns: 1fr 1fr; }
       }
 
-      .gate { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: grid; place-items: center; padding: 16px; }
+      .gate { position: fixed; inset: 0; z-index: 40; background: var(--bar); overflow-y: auto; display: grid; place-items: center; padding: 0; }
       .gate[hidden] { display: none; }
-      .gate-box { width: min(380px, 100%); background: var(--card); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); display: grid; gap: 12px; }
-      .gate-box h1 { margin: 6px 0 0; }
+      .gate-wrap { width: min(920px, 100%); display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; padding: 28px 20px; box-sizing: border-box; }
+      .gate-hero { position: relative; }
+      .gh-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .gh { border-radius: 26px; padding: 16px; min-height: 120px; display: grid; align-content: start; gap: 2px; color: #1d1b19; animation: c-float 6s ease-in-out infinite; }
+      .gh span { font-size: 34px; line-height: 1.1; }
+      .gh b { font: 800 19px/1.2 var(--sans); margin-top: 6px; }
+      .gh small { font-size: 13px; font-weight: 600; opacity: .85; }
+      .gh.t1 { background: var(--t-blue); color: #fff; transform: rotate(-3deg); }
+      .gh.t2 { background: var(--t-yellow); transform: rotate(2deg) translateY(14px); animation-delay: -1.5s; }
+      .gh.t3 { background: var(--t-red); color: #fff; transform: rotate(2deg); animation-delay: -3s; }
+      .gh.t4 { background: var(--t-green); color: #fff; transform: rotate(-2deg) translateY(14px); animation-delay: -4.5s; }
+      @keyframes c-float { 50% { translate: 0 -8px; } }
+      .gate-box { width: 100%; max-width: 420px; justify-self: center; background: var(--card); border-radius: 30px; padding: 26px 24px; box-shadow: 0 30px 80px #0006; display: grid; gap: 14px; box-sizing: border-box; }
+      .gate-box .brand b { font: 800 20px var(--sans); }
+      .gate-box .logo { width: 44px; height: 44px; border-radius: 14px; font: 800 20px var(--sans); }
+      .gate-lead { margin: 0; color: var(--muted); font-size: 14px; }
+      .gate-box h1 { margin: 4px 0 0; font-size: 30px; }
+      .gate-box .field input { width: 100%; box-sizing: border-box; }
+      .pw { position: relative; display: block; }
+      .pw input { padding-right: 52px; }
+      .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; font-size: 18px; opacity: .55; }
+      .pw-eye[aria-pressed='true'] { opacity: 1; background: var(--gold-soft); }
+      .gate-go { min-height: 52px; font-size: 17px; margin-top: 4px; }
+      .gate-switch { justify-self: center; padding: 8px; }
+      @media (max-width: 760px) {
+        .gate { place-items: start center; }
+        .gate-wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 0; padding: 0; min-height: 100dvh; align-items: stretch; }
+        .gate-hero { padding: max(24px, env(safe-area-inset-top)) 18px 34px; }
+        .gh { min-height: 92px; padding: 12px 14px; border-radius: 22px; }
+        .gh span { font-size: 26px; }
+        .gh b { font-size: 16px; }
+        .gate-box { max-width: none; border-radius: 30px 30px 0 0; padding: 26px 20px calc(28px + env(safe-area-inset-bottom)); align-content: start; box-shadow: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { .gh { animation: none; } }
       .msg { margin: 0; font-size: 13px; color: var(--muted); min-height: 1em; }
       .msg.err { color: var(--danger); }
       .setup { max-width: 560px; }
@@ -363,15 +395,28 @@
     <div class="toast" id="toast" role="status" hidden></div>
 
     <div class="gate" id="gate" hidden>
-      <form class="gate-box" id="authForm" novalidate>
-        <div class="brand"><span class="logo">K</span><div><small>Perhe ja oma</small><b>Kotikeskus</b></div></div>
-        <h1 id="aTitle">Kirjaudu</h1>
-        <label class="field">Sähköposti<input type="email" id="aEmail" autocomplete="email" required /></label>
-        <label class="field">Salasana<input type="password" id="aPass" autocomplete="current-password" minlength="8" required /></label>
-        <p class="msg" id="aMsg" role="alert"></p>
-        <button type="submit" class="btn primary" id="aSubmit">Kirjaudu</button>
-        <button type="button" class="linkbtn" id="aSwitch">Ei vielä tunnusta? Luo tunnus</button>
-      </form>
+      <div class="gate-wrap">
+        <div class="gate-hero" aria-hidden="true">
+          <div class="gh-tiles">
+            <div class="gh t1"><span>📅</span><b>Kalenteri</b><small>Uinti 17:00</small></div>
+            <div class="gh t2"><span>🍲</span><b>Tänään</b><small>Lohikeitto</small></div>
+            <div class="gh t3"><span>🛒</span><b>Kauppalista</b><small>6 ostettavaa</small></div>
+            <div class="gh t4"><span>⭐</span><b>Tähdet</b><small>Ava 14 · Leo 9</small></div>
+          </div>
+        </div>
+        <form class="gate-box" id="authForm" novalidate>
+          <div class="brand"><span class="logo">K</span><div><small>Perhe ja oma</small><b>Kotikeskus</b></div></div>
+          <p class="gate-lead">Koko perheen arki yhdessä paikassa: kalenteri, ruoat, kauppalista ja kotityöt.</p>
+          <h1 id="aTitle">Kirjaudu</h1>
+          <label class="field">Sähköposti<input type="email" id="aEmail" autocomplete="email" inputmode="email" placeholder="nimi@esimerkki.fi" required /></label>
+          <label class="field">Salasana
+            <span class="pw"><input type="password" id="aPass" autocomplete="current-password" minlength="8" placeholder="Vähintään 8 merkkiä" required /><button type="button" class="pw-eye" id="aEye" aria-label="Näytä salasana" aria-pressed="false">👁</button></span>
+          </label>
+          <p class="msg" id="aMsg" role="alert"></p>
+          <button type="submit" class="btn primary gate-go" id="aSubmit">Kirjaudu</button>
+          <button type="button" class="linkbtn gate-switch" id="aSwitch">Ei vielä tunnusta? Luo tunnus</button>
+        </form>
+      </div>
     </div>
 
     <dialog id="evDlg">
@@ -792,6 +837,7 @@
         $('aMsg').textContent = ''; $('aMsg').className = 'msg';
       }
       $('aSwitch').addEventListener('click', () => { signup = !signup; gateMode(); });
+      $('aEye').addEventListener('click', () => { const show = $('aPass').type === 'password'; $('aPass').type = show ? 'text' : 'password'; $('aEye').setAttribute('aria-pressed', String(show)); $('aEye').setAttribute('aria-label', show ? 'Piilota salasana' : 'Näytä salasana'); });
       $('authForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = $('aEmail').value.trim(), password = $('aPass').value, m = $('aMsg');
