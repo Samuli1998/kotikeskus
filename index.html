@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kotikeskus</title>
-    <meta name="theme-color" content="#24473a" />
+    <meta name="theme-color" content="#1d1b19" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Kotikeskus" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -12,21 +12,23 @@
     <link rel="apple-touch-icon" href="icon-180.png" />
     <script src="supabase.js"></script>
     <style>
+      /* Teema B "Värikäs ruudukko" (omistaja valitsi 13.12.2026, mockups/b-ruudukko.html) */
       :root {
         color-scheme: light;
-        --bg: #f6f0e8; --side: #efe7dc; --card: #fffaf4; --ink: #2b2622; --muted: #7b7068; --line: #e7ddd1;
-        --accent: #24473a; --on-accent: #ffffff; --accent-soft: #e2ebe5; --gold: #d99a1e; --gold-soft: #fbefd5;
-        --danger: #b3261e; --shadow: 0 1px 2px #3a2a1a14, 0 4px 14px #3a2a1a0d;
-        --c-koulu: #2f6fdb; --c-tyo: #7a4fd0; --c-harrastus: #d9772b; --c-perhe: #2f8f5b; --c-terveys: #d1435b; --c-muu: #8a7f76;
-        --serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-        --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        --bg: #f4f2ee; --side: #ece8e1; --card: #ffffff; --ink: #1d1b19; --muted: #7a746c; --line: #e7e2da;
+        --accent: #ff5a36; --on-accent: #ffffff; --accent-soft: #ffe1d6; --gold: #ffb800; --gold-soft: #ffe58a;
+        --danger: #c8321a; --shadow: none;
+        --t-blue: #2f6fdb; --t-yellow: #ffe58a; --t-red: #ff5a36; --t-green: #1fa971; --bar: #1d1b19;
+        --c-koulu: #2f6fdb; --c-tyo: #7a4fd0; --c-harrastus: #ff8a00; --c-perhe: #1fa971; --c-terveys: #d1435b; --c-muu: #8a7f76;
+        --serif: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        --sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root {
           color-scheme: dark;
-          --bg: #1a1714; --side: #211d19; --card: #262220; --ink: #f2ebe3; --muted: #a89d93; --line: #3a332d;
-          --accent: #8fc7a8; --on-accent: #10201a; --accent-soft: #2a3a32; --gold: #f2bd4f; --gold-soft: #3a2f18;
-          --danger: #ff8f80; --shadow: 0 1px 2px #0006;
+          --bg: #141312; --side: #1c1a18; --card: #22201e; --ink: #f4f1ec; --muted: #a59e95; --line: #34302c;
+          --accent: #ff6a48; --on-accent: #ffffff; --accent-soft: #3d2219; --gold: #ffc933; --gold-soft: #4a3d12;
+          --danger: #ff8f80; --shadow: none; --bar: #000000;
           --c-koulu: #6aa1ff; --c-tyo: #b18cff; --c-harrastus: #ffa560; --c-perhe: #5fd08c; --c-terveys: #ff7d93; --c-muu: #b0a69c;
         }
       }
@@ -156,6 +158,36 @@
       textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; color: inherit; width: 100%; box-sizing: border-box; resize: vertical; }
       #rDlg h2 { font: 500 24px var(--serif); margin: 0; }
       .tabbar { display: none; }
+      /* --- Teema B --- */
+      h1 { font: 800 30px/1.05 var(--sans); letter-spacing: -.01em; }
+      h2 { font: 800 18px/1.2 var(--sans); }
+      .kicker { font-weight: 800; }
+      .card, .stat, .rcard, .day, .mini, .tile, dialog { border-radius: 24px; }
+      .card { border: 0; }
+      .btn { border-radius: 999px; font-weight: 700; }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      nav.side button[aria-current='true'] { background: var(--ink); color: var(--bg); }
+      .spaces button[aria-pressed='true'] { background: var(--t-yellow); color: #1d1b19; }
+      .app > * { min-width: 0; } html, body { overflow-x: hidden; }
+      .chip { white-space: nowrap; flex: none; }
+      .ev .title, .rcard b, .meal b { font-family: var(--sans); font-weight: 700; }
+      .remo { background: var(--gold-soft); border-radius: 18px; }
+      .day[aria-current='true'] { background: var(--ink); color: var(--bg); }
+      .day[aria-current='true'] .wd, .day[aria-current='true'] .dn { color: var(--bg); }
+      .tile.done { border-color: var(--gold); background: var(--gold-soft); }
+      .startotal { background: var(--gold-soft); color: #1d1b19; }
+      .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+      .bt { border: 0; border-radius: 24px; padding: 14px; min-height: 128px; display: grid; gap: 4px; align-content: start; text-align: left; color: #1d1b19; }
+      .bt .kicker { color: inherit; opacity: .8; font-size: 10.5px; }
+      .bt b { font: 800 19px/1.15 var(--sans); }
+      .bt .big { font: 800 36px/1 var(--sans); }
+      .bt small { font-size: 12px; opacity: .85; }
+      .bt .emo { font-size: 34px; line-height: 1; }
+      .bt-blue { background: var(--t-blue); color: #fff; }
+      .bt-yellow { background: var(--t-yellow); }
+      .bt-red { background: var(--t-red); color: #fff; }
+      .bt-green { background: var(--t-green); color: #fff; }
+      @media (min-width: 901px) { .bento { grid-template-columns: repeat(4, 1fr); } }
       dialog { border: 0; border-radius: 18px; padding: 0; background: var(--card); color: var(--ink); width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 60px #0005; }
       dialog::backdrop { background: #0006; }
       dialog form { display: grid; gap: 12px; padding: 20px; }
@@ -185,9 +217,10 @@
         .grid2 { grid-template-columns: 1fr; }
         .week { grid-template-columns: 1fr; }
         .col h3 { text-align: left; }
-        .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 20; }
-        .tabbar button { border: 0; background: none; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 4px 0; }
-        .tabbar button[aria-current='true'] { color: var(--accent); font-weight: 700; }
+        .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 10px; right: 10px; background: var(--bar); border-radius: 30px; padding: 6px; z-index: 20; box-shadow: 0 8px 24px #0003; }
+        .tabbar button { border: 0; background: none; display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: #bdb6ab; padding: 6px 0; border-radius: 24px; }
+        .tabbar button[aria-current='true'] { color: #1d1b19; background: var(--t-yellow); }
+        main { padding-bottom: 110px; }
       }
       @media (max-width: 640px) {
         h1 { font-size: 28px; }
@@ -600,11 +633,7 @@
           el('div', { class: 'kicker' }, longDate(d)),
           el('h1', {}, state.me ? `${greeting()}, ${state.me}.` : `${greeting()}.`),
           el('p', { class: 'sub' }, ui.space === 'perhe' ? 'Tässä perheen päivä yhdellä silmäyksellä.' : 'Tässä oma päiväsi yhdellä silmäyksellä.'),
-          el('div', { class: 'stats' },
-            el('button', { type: 'button', class: 'stat', onclick: () => { ui.view = 'routines'; render(); } }, el('b', {}, String(pendingCount())), el('span', {}, 'Tehtävää tänään')),
-            el('button', { type: 'button', class: 'stat', onclick: () => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = d; render(); } }, el('b', {}, String(evs.length)), el('span', {}, 'Tapahtumaa tänään')),
-            el('button', { type: 'button', class: 'stat', onclick: () => { ui.view = 'calendar'; ui.cal = 'two'; render(); } }, el('b', {}, String(upcoming)), el('span', {}, 'Seuraavat 14 pv')),
-          ),
+          bento(d, evs, upcoming),
         );
         const left = el('div', { class: 'stack' },
           el('section', { class: 'card' },
@@ -615,18 +644,49 @@
         const right = el('div', { class: 'stack' }, routinesCard(d));
         if (ui.space === 'perhe') {
           right.append(bringCard(d));
-          const meal = sp().meals[d];
-          const mr = recipeById(sp().mealRecipe[d]);
-          right.append(el('section', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', {}, 'Tänään ruokana'),
-            el('button', { type: 'button', class: 'linkbtn', onclick: () => { ui.view = 'meals'; ui.food = 'viikko'; render(); } }, 'Ruokalista')),
-            mr ? el('button', { type: 'button', class: 'linkbtn', style: 'font:500 18px var(--serif);color:var(--ink)', onclick: () => openRecipe(mr) }, `${mr.emoji || '🍽️'} ${mr.name}`)
-              : el('p', { style: 'margin:0;font:500 18px var(--serif)' }, meal || '–'),
-            sp().grocery.filter((g) => !g.done).length ? el('div', { class: 'meta', style: 'color:var(--muted);font-size:12px;margin-top:6px' }, `Kauppalistalla ${sp().grocery.filter((g) => !g.done).length} tuotetta`) : null));
         } else {
           right.append(todoCard(true));
         }
         wrap.append(el('div', { class: 'grid2' }, left, right));
         return wrap;
+      }
+
+      // Teema B: värikkäät ruudut etusivulla
+      function bento(d, evs, upcoming) {
+        const go = (fn) => () => { fn(); render(); scrollTo(0, 0); };
+        const hm = nowHm();
+        let next = evs.find((e) => (e.end || e.start) >= hm), nextDay = d;
+        for (let i = 1; !next && i <= 14; i++) { const l = eventsOn(addDays(d, i)); if (l.length) { next = l[0]; nextDay = addDays(d, i); } }
+        const when = next ? (nextDay === d ? `Tänään ${next.start}` : nextDay === addDays(d, 1) ? `Huomenna ${next.start}` : `${WD[wdIdx(nextDay)]} ${parse(nextDay).getDate()}.${parse(nextDay).getMonth() + 1}. ${next.start}`) : '';
+        const tiles = [
+          el('button', { type: 'button', class: 'bt bt-blue', onclick: go(() => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = nextDay; }) },
+            el('span', { class: 'kicker' }, next ? `Seuraavaksi · ${when}` : 'Seuraavaksi'), el('b', {}, next ? next.title : 'Ei tulevia menoja'),
+            next && next.people?.length ? el('small', {}, next.people.join(', ')) : null),
+        ];
+        if (ui.space === 'perhe') {
+          const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d];
+          const open = sp().grocery.filter((g) => !g.done).length;
+          const stars = Object.values(sp().stars).reduce((a, b) => a + b, 0);
+          tiles.push(
+            el('button', { type: 'button', class: 'bt bt-yellow', onclick: () => r ? openRecipe(r) : go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() },
+              el('span', { class: 'emo' }, r ? (r.emoji || '🍽️') : '🍽️'), el('span', { class: 'kicker' }, 'Tänään ruokana'), el('b', {}, r ? r.name : meal || 'Ei vielä valittu')),
+            el('button', { type: 'button', class: 'bt bt-red', onclick: go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }) },
+              el('span', { class: 'kicker' }, 'Kauppalista'), el('span', { class: 'big' }, String(open)), el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')),
+            el('button', { type: 'button', class: 'bt bt-green', onclick: go(() => { ui.view = 'jobs'; }) },
+              el('span', { class: 'kicker' }, 'Tähdet yhteensä'), el('b', {}, `⭐ ${stars}`),
+              el('small', {}, sp().people.filter((p) => sp().stars[p]).map((p) => `${p} ${sp().stars[p]}`).join(' · ') || 'Kotityöt')));
+        } else {
+          const todo = sp().todos.filter((t) => !t.done).length;
+          const rs = routinesOn(d), rd = rs.filter((x) => routineDone(d).includes(x.id)).length;
+          tiles.push(
+            el('button', { type: 'button', class: 'bt bt-yellow', onclick: go(() => { ui.view = 'todos'; }) },
+              el('span', { class: 'kicker' }, 'Tehtävät'), el('span', { class: 'big' }, String(todo)), el('small', {}, 'avointa')),
+            el('button', { type: 'button', class: 'bt bt-red', onclick: go(() => { ui.view = 'routines'; }) },
+              el('span', { class: 'kicker' }, 'Rutiinit tänään'), el('span', { class: 'big' }, `${rd}/${rs.length}`), el('small', {}, 'tehty')),
+            el('button', { type: 'button', class: 'bt bt-green', onclick: go(() => { ui.view = 'calendar'; ui.cal = 'two'; }) },
+              el('span', { class: 'kicker' }, 'Seuraavat 14 pv'), el('span', { class: 'big' }, String(upcoming)), el('small', {}, 'menoa')));
+        }
+        return el('div', { class: 'bento' }, tiles);
       }
 
       function agenda(d) {
