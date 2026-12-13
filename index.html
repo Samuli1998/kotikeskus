@@ -1556,6 +1556,7 @@
             el('div', { class: 'big' }, fmtEur(spent), ' ', el('small', {}, `/ ${fmtEur(total)}`)),
             el('div', { class: 'mbar' }, el('i', { class: spent > total ? 'over' : '', style: `width:${total ? Math.min(100, (spent / total) * 100) : 0}%` })),
             el('div', { class: 'row' }, el('span', {}, spent <= total ? 'Jäljellä ' : 'Yli ', el('b', {}, fmtEur(Math.abs(total - spent)))), isCur ? el('span', {}, `${daysLeft} päivää kuuta jäljellä`) : null)),
+          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, '📄 Tuo tiliote (OP, CSV)'),
           bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, '⚖️'),
             el('div', { class: 't' }, 'Yhteiset kulut', el('b', {}, `${b.from} → ${b.to}: ${fmtEur(b.amount)}`)),
             el('button', { type: 'button', class: 'btn', onclick: () => {
@@ -1683,6 +1684,129 @@
             el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
             el('button', { type: 'button', class: b ? 'btn' : 'btn primary', onclick: saveBill }, 'Tallenna')));
         $('xDlg').showModal();
+      }
+
+
+      // ---------- Tiliotteen tuonti (OP:n CSV, toimii myös muiden pankkien samankaltaisilla tiedostoilla) ----------
+      // Tiedosto luetaan vain selaimessa. Tallennetaan vain hyväksytyt menot: päivä, summa, luokka ja saajan nimi.
+      function pickStatement() {
+        const inp = el('input', { type: 'file', accept: '.csv,text/csv,text/plain', style: 'display:none' });
+        inp.addEventListener('change', async () => {
+          const f = inp.files[0]; inp.remove(); if (!f) return;
+          try { const rows = parseStatement(await readText(f)); if (!rows.length) return toast('Tiedostosta ei löytynyt tapahtumia. Onko se pankin CSV-tiliote?'); openImport(rows); }
+          catch (e) { toast('Tiedostoa ei voitu lukea.'); }
+        });
+        document.body.append(inp); inp.click();
+      }
+      async function readText(file) {   // UTF-8, muuten Windows-1252 (vanhat OP-tiedostot)
+        const buf = await file.arrayBuffer();
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, ''); } catch { return new TextDecoder('windows-1252').decode(buf); }
+      }
+      function splitCsv(text, d) {
+        const out = []; let row = [], cur = '', q = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+          else if (ch === '"') q = true;
+          else if (ch === d) { row.push(cur); cur = ''; }
+          else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some((x) => x.trim())) out.push(row); row = []; }
+          else cur += ch;
+        }
+        row.push(cur); if (row.some((x) => x.trim())) out.push(row);
+        return out;
+      }
+      function parseStatement(text) {
+        const first = text.split(/\r?\n/)[0] || '';
+        const d = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : (first.match(/\t/g) || []).length > 1 ? '\t' : ',';
+        const rows = splitCsv(text, d);
+        const hi = rows.findIndex((r) => r.some((c) => /määrä|summa|amount|belopp/i.test(c)) && r.some((c) => /päivä|pvm|date|datum/i.test(c)));
+        if (hi < 0) return [];
+        const h = rows[hi].map((c) => c.trim().toLowerCase());
+        const col = (re) => h.findIndex((c) => re.test(c));
+        const iDate = col(/kirjausp|^päivämäärä|^pvm|date|datum/) >= 0 ? col(/kirjausp|^päivämäärä|^pvm|date|datum/) : col(/päivä/);
+        const iAmt = col(/määrä|summa|amount|belopp/), iPayee = col(/saaja\/maksaja|saaja|maksaja|payee|mottagare|nimi/);
+        const iDesc = col(/selitys|laji|tapahtuma/), iMsg = col(/viesti|message/), iArch = col(/arkistointi|archive|tunnus/);
+        const toIso = (v) => { v = (v || '').trim(); let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+          m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+        return rows.slice(hi + 1).map((r) => {
+          const raw = String(r[iAmt] || '').replace(/\s/g, '').replace(/\u2212/g, '-');
+          const amt = Math.round(Number(raw.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+          const date = toIso(r[iDate]);
+          const payee = String((iPayee >= 0 && r[iPayee]) || (iDesc >= 0 && r[iDesc]) || '').trim().replace(/\s+/g, ' ');
+          return { date, amount: amt, payee, desc: iDesc >= 0 ? String(r[iDesc] || '').trim() : '', msg: iMsg >= 0 ? String(r[iMsg] || '').trim() : '', arch: iArch >= 0 ? String(r[iArch] || '').trim() : '' };
+        }).filter((x) => x.date && Number.isFinite(x.amount) && x.amount !== 0);
+      }
+      const payeeKey = (t) => String(t || '').toLowerCase().replace(/\b(oy|oyj|ab|ltd|tmi|ky|ry)\b/g, '').replace(/[^a-zåäö0-9]+/g, ' ').trim();
+      const CAT_RULES = [
+        ['ruoka', /k-market|k-supermarket|k-citymarket|k market|prisma|s-market|sale\b|alepa|lidl|siwa|valintatalo|lähikauppa|foodie|kauppahalli|ruokakauppa|r-kioski/],
+        ['auto', /neste|st1|abc|shell|teboil|seo\b|katsastus|easypark|aimo|parkki|motonet|biltema|autohuolto|rengas/],
+        ['koira', /musti|mirri|zoo|eläin|evidensia|lemmikki|vet\b|eläinlääk/],
+        ['asuminen', /vuokra|vastike|taloyhtiö|isännöi|sähkö|helen|fortum|vattenfall|oomi|väre|elisa|dna|telia|vakuutus|lähitapiola|fennia|pohjola|turva|vesi|jätehuolto|lassila/],
+        ['vapaa', /finnkino|spotify|netflix|hbo|max\b|viaplay|disney|ravintola|bar\b|pub\b|steam|playstation|nintendo|lippu|ticket|kahvila|wolt|foodora|mcdonald|hesburger|burger king|kotipizza/],
+      ];
+      function guessExpCat(payee) {
+        const f = finance(), k = payeeKey(payee), ids = new Set(f.cats.map((c) => c.id));
+        const mem = (f.payeeCats || {})[k]; if (mem && ids.has(mem)) return mem;
+        const hit = CAT_RULES.find(([id, re]) => ids.has(id) && re.test(k));
+        return hit ? hit[0] : ids.has('muut') ? 'muut' : f.cats[f.cats.length - 1].id;
+      }
+      const impKey = (r) => r.arch ? `a:${r.arch}` : `${r.date}|${r.amount}|${payeeKey(r.payee)}`;
+      function matchBill(r) {   // sama saaja ja summa ±20 %, eräpäivä ±10 päivää
+        const k = payeeKey(r.payee), a = -r.amount;
+        return (P().bills || []).find((b) => {
+          const bn = payeeKey(b.name); if (!bn || !k) return false;
+          const nameOk = k.includes(bn) || bn.includes(k.split(' ')[0]);
+          const days = b.due ? Math.abs(Math.round((parse(r.date) - parse(b.due)) / 864e5)) : 99;
+          return nameOk && Math.abs(a - b.amount) <= b.amount * 0.2 && days <= 10;
+        });
+      }
+      function openImport(all) {
+        const have = new Set((P().expenses || []).map((e) => e.imp).filter(Boolean));
+        const ppl = P().people;
+        const items = all.filter((r) => r.amount < 0).map((r) => ({ ...r, key: impKey(r), cat: guessExpCat(r.payee), shared: true, on: true, bill: null, newBill: false }))
+          .filter((r) => !have.has(r.key));
+        items.forEach((r) => { r.bill = matchBill(r); });
+        const skippedIn = all.filter((r) => r.amount > 0).length, dup = all.filter((r) => r.amount < 0).length - items.length;
+        let payer = ppl.includes(state.me) ? state.me : ppl[0] || '';
+        const draw = () => {
+          const sel = items.filter((r) => r.on), sum = sel.reduce((a, r) => a - r.amount, 0);
+          fill($('xBody'), el('h2', {}, '📄 Tiliotteen tuonti'),
+            el('p', { class: 'sub', style: 'margin:0' }, `${items.length} menoa${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${skippedIn} tuloa ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
+            ppl.length ? el('div', { class: 'cs', role: 'radiogroup', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', role: 'radio', 'aria-checked': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
+            el('div', { style: 'display:grid;max-height:48vh;overflow-y:auto' }, items.length ? items.map((r) => { const c = catById(r.cat);
+              return el('div', { class: 'mrow', style: r.on ? '' : 'opacity:.45' },
+                el('input', { type: 'checkbox', checked: r.on, 'aria-label': `Tuo ${r.payee}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
+                el('span', { class: 't' }, el('b', {}, r.payee || r.desc || 'Tuntematon'),
+                  el('div', {}, `${parse(r.date).getDate()}.${parse(r.date).getMonth() + 1}.`, ' · ',
+                    el('button', { type: 'button', class: 'linkbtn', onclick: () => chooseCat(r, draw) }, `${c.emoji} ${c.name} ▾`), ' · ',
+                    el('button', { type: 'button', class: 'linkbtn', style: 'color:var(--muted)', onclick: () => { r.shared = !r.shared; draw(); } }, r.shared ? 'jaettu' : 'oma'),
+                    r.bill ? el('span', { style: 'color:var(--t-green);font-weight:700' }, ` · ✓ lasku ${r.bill.name}`)
+                      : el('button', { type: 'button', class: 'linkbtn', style: `margin-left:6px;color:${r.newBill ? 'var(--t-green)' : 'var(--muted)'}`, onclick: () => { r.newBill = !r.newBill; draw(); } }, r.newBill ? '✓ toistuva lasku' : '+ lasku'))),
+                el('span', { class: 'sum' }, fmtEur(-r.amount)));
+            }) : el('div', { class: 'empty' }, 'Kaikki tiedoston menot on jo tuotu.')),
+            el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
+              el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !sel.length, onclick: () => doImport(sel, payer) }, `Tuo ${sel.length} · ${fmtEur(sum)}`)));
+        };
+        draw(); $('xDlg').showModal();
+      }
+      function chooseCat(r, redraw) {
+        fill($('pkBody'), el('h2', {}, r.payee || 'Luokka'),
+          el('div', { class: 'cs' }, finance().cats.map((c) => el('button', { type: 'button', class: 'cs-chip', 'aria-checked': String(c.id === r.cat), onclick: () => { r.cat = c.id; r.catSet = true; $('pkDlg').close(); redraw(); } }, `${c.emoji} ${c.name}`))));
+        $('pkDlg').showModal();
+      }
+      function doImport(sel, payer) {
+        const f = finance(); f.payeeCats ||= {};
+        const paid = new Set();
+        withUndo(`Tuotu ${sel.length} kulua`, () => {
+          sel.forEach((r) => {
+            (P().expenses ||= []).push({ id: uid(), kind: 'exp', date: r.date, amount: -r.amount, cat: r.cat, payer, shared: r.shared, note: (r.payee || r.desc).slice(0, 60), at: Date.now(), imp: r.key, ...(r.bill ? { bill: r.bill.id } : {}) });
+            if (r.catSet) f.payeeCats[payeeKey(r.payee)] = r.cat;
+            if (r.bill && !paid.has(r.bill.id)) { paid.add(r.bill.id); if (r.bill.every === 'once') P().bills = P().bills.filter((x) => x !== r.bill); else r.bill.due = addMonths(r.bill.due, r.bill.every === 'year' ? 12 : r.bill.every === 'quarter' ? 3 : 1); }
+            if (r.newBill) (P().bills ||= []).push({ id: uid(), name: (r.payee || r.desc).slice(0, 40), amount: -r.amount, due: addMonths(r.date, 1), every: 'month', cat: r.cat, remind: 2, shared: r.shared });
+          });
+          commit();
+        });
+        $('xDlg').close();
       }
 
       // ---------- Koti (perhe): koira, koiran terveys, kodin ylläpito, rutiinit, älykoti tulossa ----------
