@@ -15,6 +15,7 @@
       /* Teema B "Värikäs ruudukko" (omistaja valitsi 13.12.2026, mockups/b-ruudukko.html) */
       :root {
         color-scheme: light;
+        --logo-bg: #fff3d6; --logo-fg: #1d1b19;
         --bg: #f4f2ee; --side: #ece8e1; --card: #ffffff; --ink: #1d1b19; --muted: #66605a; --line: #e4ded5;
         --accent: #ff6a3d; --on-accent: #1d1b19; --accent-soft: #ffe0d4; --accent-ink: #b8431d; --gold: #c98a12; --gold-soft: #ffe48f;
         --danger: #c8321a; --shadow: none;
@@ -26,6 +27,7 @@
       @media (prefers-color-scheme: dark) {
         :root {
           color-scheme: dark;
+          --logo-bg: #000000; --logo-fg: #fff3d6;
           --bg: #141312; --side: #1c1a18; --card: #22201e; --ink: #f4f1ec; --muted: #a59e95; --line: #34302c;
           --accent: #ff7a50; --on-accent: #1d1b19; --accent-soft: #3d2219; --accent-ink: #ff9b7a; --gold: #e8b34a; --gold-soft: #4a3d12;
           --t-blue: #3358e0; --t-yellow: #ffd23f; --t-red: #ff6a3d; --t-green: #2fd08a; --t-pink: #ff8fb1;
@@ -42,7 +44,7 @@
       .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
       aside { background: var(--side); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--line); }
       .brand { display: flex; gap: 10px; align-items: center; }
-      .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: block; flex: none; }
+      .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: block; flex: none; box-shadow: 0 0 0 1px var(--line); }
       .brand small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
       .brand b { font: 600 17px var(--serif); }
       .spaces { display: grid; grid-template-columns: 1fr 1fr; background: var(--line); border-radius: 10px; padding: 3px; }
@@ -630,7 +632,7 @@
   <body>
     <div class="app">
       <aside>
-        <div class="brand"><img class="logo" src="icon.svg" alt="" width="34" height="34" /><div><small id="spaceKicker">Perheen</small><b>Kotikeskus</b></div></div>
+        <div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#logo-kk"/></svg><div><small id="spaceKicker">Perheen</small><b>Kotikeskus</b></div></div>
         <div class="spaces" role="group" aria-label="Kalenteri">
           <button type="button" data-space="perhe">Perhe</button>
           <button type="button" data-space="oma">Oma</button>
@@ -645,6 +647,7 @@
     <nav class="tabbar" id="tabbar"></nav>
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="logo-kk" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="var(--logo-bg)"/><g fill="none" stroke="var(--logo-fg)" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"><path d="M88 272 256 128l168 144"/><path d="M128 238v166a16 16 0 0 0 16 16h224a16 16 0 0 0 16-16V238"/><path d="M336 196v-44h40v78"/><path d="M190 420v-92a66 66 0 0 1 132 0v92"/></g><g fill="var(--logo-fg)"><rect x="212" y="206" width="36" height="36" rx="8"/><rect x="264" y="206" width="36" height="36" rx="8"/><rect x="212" y="258" width="36" height="36" rx="8"/><rect x="264" y="258" width="36" height="36" rx="8"/></g><circle cx="272" cy="378" r="14" fill="#ff5a1f"/><circle cx="412" cy="110" r="30" fill="#ffd21f"/><g stroke="#ffd21f" stroke-width="14" stroke-linecap="round"><path d="M412 46v18"/><path d="M365 83l13 13"/><path d="M459 83l-13 13"/></g></symbol>
       <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
       <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/></symbol>
       <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></symbol>
@@ -692,7 +695,7 @@
           </div>
         </div>
         <form class="gate-box" id="authForm" novalidate>
-          <div class="brand"><img class="logo" src="icon.svg" alt="" width="34" height="34" /><div><small>Perhe ja oma</small><b>Kotikeskus</b></div></div>
+          <div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#logo-kk"/></svg><div><small>Perhe ja oma</small><b>Kotikeskus</b></div></div>
           <div class="gate-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <p class="gate-lead">Kodin arki yhdessä paikassa: kalenteri, ruoat, talous ja koira.</p>
           <h1 id="aTitle">Kirjaudu</h1>
