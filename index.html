@@ -16,9 +16,9 @@
       :root {
         color-scheme: light;
         --bg: #f4f2ee; --side: #ece8e1; --card: #ffffff; --ink: #1d1b19; --muted: #66605a; --line: #e4ded5;
-        --accent: #b8431d; --on-accent: #ffffff; --accent-soft: #f6dfd4; --gold: #c98a12; --gold-soft: #f2dc8c;
+        --accent: #ff6a3d; --on-accent: #1d1b19; --accent-soft: #ffe0d4; --accent-ink: #b8431d; --gold: #c98a12; --gold-soft: #ffe48f;
         --danger: #c8321a; --shadow: none;
-        --t-blue: #2f5fb3; --t-yellow: #f2dc8c; --t-red: #b8431d; --t-green: #1b6b4a; --bar: #1d1b19;
+        --t-blue: #3358e0; --t-yellow: #ffd23f; --t-red: #ff6a3d; --t-green: #2fd08a; --t-pink: #ff8fb1; --bar: #1d1b19;
         --c-koulu: #2f6fdb; --c-tyo: #7a4fd0; --c-harrastus: #ff8a00; --c-perhe: #1fa971; --c-terveys: #d1435b; --c-muu: #8a7f76;
         --serif: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
         --sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -27,8 +27,8 @@
         :root {
           color-scheme: dark;
           --bg: #141312; --side: #1c1a18; --card: #22201e; --ink: #f4f1ec; --muted: #a59e95; --line: #34302c;
-          --accent: #ff8a66; --on-accent: #1d1b19; --accent-soft: #3d2219; --gold: #e8b34a; --gold-soft: #4a3d12;
-          --t-blue: #34589c; --t-yellow: #cdb873; --t-red: #a9452a; --t-green: #1d5e43;
+          --accent: #ff7a50; --on-accent: #1d1b19; --accent-soft: #3d2219; --accent-ink: #ff9b7a; --gold: #e8b34a; --gold-soft: #4a3d12;
+          --t-blue: #3358e0; --t-yellow: #ffd23f; --t-red: #ff6a3d; --t-green: #2fd08a; --t-pink: #ff8fb1;
           --danger: #ff8f80; --shadow: none; --bar: #000000;
           --c-koulu: #6aa1ff; --c-tyo: #b18cff; --c-harrastus: #ffa560; --c-perhe: #5fd08c; --c-terveys: #ff7d93; --c-muu: #b0a69c;
         }
@@ -186,8 +186,9 @@
       .bt .emo { font-size: 34px; line-height: 1; }
       .bt-blue { background: var(--t-blue); color: #fff; }
       .bt-yellow { background: var(--t-yellow); }
-      .bt-red { background: var(--t-red); color: #fff; }
-      .bt-green { background: var(--t-green); color: #fff; }
+      .bt-red { background: var(--t-red); color: #1d1b19; }
+      .bt-pink { background: var(--t-pink); color: #1d1b19; }
+      .bt-green { background: var(--t-green); color: #1d1b19; }
       @media (min-width: 901px) { .bento { grid-template-columns: repeat(4, 1fr); } }
       dialog { border: 0; border-radius: 18px; padding: 0; background: var(--card); color: var(--ink); width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 60px #0005; }
       dialog::backdrop { background: #0006; }
@@ -475,14 +476,14 @@
       .keys button { border: 0; background: var(--bg); color: var(--ink); border-radius: 14px; padding: 12px 0; font: 800 20px var(--sans); }
       .keys button:active { transform: scale(.95); }
       .who { width: 22px; height: 22px; border-radius: 50%; font-size: 10px; font-weight: 800; color: #fff; display: inline-grid; place-items: center; margin-right: 4px; vertical-align: middle; }
-      .dog { background: var(--t-green); color: #fff; border-radius: 24px; padding: 14px; margin-bottom: 10px; }
-      .dog h2 { color: #fff; font-size: 19px; }
-      .dog .kicker { color: #d9f3e8; }
+      .dog { background: var(--t-green); color: #1d1b19; border-radius: 24px; padding: 14px; margin-bottom: 10px; }
+      .dog h2 { color: #1d1b19; font-size: 19px; display: flex; gap: 8px; align-items: center; }
+      .dog .kicker { color: #1d1b19; }
       .dog .btn { background: #fff; color: #1d1b19; border-color: #fff; min-height: 40px; padding: 6px 14px; font-size: 13px; }
       .dogtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .dt { background: #ffffff26; border: 0; color: #fff; border-radius: 16px; padding: 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; text-align: left; }
+      .dt { background: #ffffff66; border: 0; color: #1d1b19; border-radius: 16px; padding: 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; text-align: left; }
       .dt .c { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; flex: none; display: grid; place-items: center; font-size: 14px; }
-      .dt[aria-pressed='true'] .c { background: #fff; color: var(--t-green); }
+      .dt[aria-pressed='true'] .c { background: #1d1b19; border-color: #1d1b19; color: var(--t-green); }
       .dt small { display: block; font-weight: 600; font-size: 11.5px; opacity: .85; }
       .warn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fff; color: #1d1b19; border-radius: 14px; padding: 8px 10px; margin-top: 10px; font-size: 13px; font-weight: 600; }
       .warn .sp { flex: 1; min-width: 120px; }
@@ -524,6 +525,29 @@
       .chip .x { min-width: 32px; min-height: 32px; margin-right: -6px; }
       @media (max-width: 900px) { .chip, .cs-chip { min-height: 40px; } .day { min-height: 56px; } }
 
+      /* --- Rohkea ilme: viivakuvakkeet ja Tänään-ruudut --- */
+      svg.ln { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -4px; }
+      .btn svg.ln { margin-right: 2px; }
+      .gear svg.ln { width: 24px; height: 24px; }
+      .mrow .ic svg.ln, .mcat .ic svg.ln { width: 20px; height: 20px; }
+      .pick-btn .ico svg.ln { width: 20px; height: 20px; }
+      .settle .em svg.ln { width: 26px; height: 26px; }
+      .bento .bt { display: grid; grid-template-rows: auto 1fr; align-content: stretch; gap: 8px; min-height: 108px; }
+      .bt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+      .bt-top svg.ln { width: 22px; height: 22px; }
+      .bt-body { align-self: end; }
+      .bt-body b { display: block; }
+      .bento .bt.bt-wide { grid-column: 1 / -1; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+      .bt-wide b { font-size: 18px; }
+      .bt-ic { width: 40px; height: 40px; border-radius: 13px; background: #ffffff2e; display: grid; place-items: center; flex: none; }
+      .linkbtn, .more-btn { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+      .day.today .dn, .col h3.today, .meal b.today { color: var(--accent-ink); }
+      .mcat .ic, .mrow .ic { color: var(--ink); }
+      @media (min-width: 901px) { .bento { grid-template-columns: repeat(4, 1fr); } }
+
+      .bt-txt { display: grid; gap: 2px; }
+      @media (max-width: 900px) { .card.empty-day { display: none; } }   /* tyhjä päivä näkyy jo sinisessä palkissa; +-nappi lisää */
+
     </style>
   </head>
   <body>
@@ -537,12 +561,45 @@
         <nav class="side" id="sideNav"></nav>
         <div class="legend" id="legend"></div>
         <div class="sync" id="syncState" role="status" aria-live="polite" title="Tallennettu"><i></i> Tallennettu</div>
-        <button type="button" class="gear" id="gearBtn" aria-label="Asetukset">⚙️</button>
+        <button type="button" class="gear" id="gearBtn" aria-label="Asetukset"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button>
       </aside>
       <main id="main"></main>
     </div>
     <nav class="tabbar" id="tabbar"></nav>
 
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16" cy="15" r="1.4"/></symbol>
+      <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6" r="1.8"/><circle cx="15" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M8 17c0-2.5 2-5 4.5-5s4.5 2.5 4.5 5c0 1.7-1.3 2.5-2.6 2.2-.8-.2-1.3-.6-1.9-.6s-1.1.4-1.9.6C9.3 19.5 8 18.7 8 17Z"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 14H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6V4a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 15 5.6a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V10a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></symbol>
+      <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></symbol>
+      <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 2-6 4-6s2 4-2 6M14 12c4 0 6 2 6 4s-4 2-6-2M12 14c0 4-2 6-4 6s-2-4 2-6M10 12c-4 0-6-2-6-4s4-2 6 2"/></symbol>
+      <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="m10 8.5 4.5 7"/></symbol>
+      <symbol id="i-syringe" viewBox="0 0 24 24"><path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z"/></symbol>
+      <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M4.9 6l14.2 12M19.1 6 4.9 18M9 4l3 2 3-2M9 20l3-2 3 2"/></symbol>
+      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L2 10l8-8Z" transform="scale(.9) translate(1.3 1.3)"/></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7Zm10 0-3 7a3 3 0 0 0 6 0l-3-7ZM8 21h8"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4Z"/><path d="M3 7l9 4 9-4M12 11v10"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5Z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/><path d="M5 12h14"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-shirt" viewBox="0 0 24 24"><path d="m8 3 4 2 4-2 5 4-3 3-2-1v12H8V9l-2 1-3-3Z"/></symbol>
+      <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></symbol>
+      <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5Z"/><path d="m8 10 4-6 4 6"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8Z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7Z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/></symbol>
+      <symbol id="i-pan" viewBox="0 0 24 24"><circle cx="10" cy="13" r="6"/><path d="M16 13h6"/></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-bone" viewBox="0 0 24 24"><path d="M7 14a3 3 0 1 1-3-3 3 3 0 1 1 3-3l7 7a3 3 0 1 1 3 3 3 3 0 1 1-3 3Z"/></symbol>
+    </svg>
     <div class="toast" id="toast" role="status" hidden></div>
     <div class="topbar" id="topbar" aria-hidden="true"></div>
     <button type="button" class="fab" id="fab" aria-label="Lisää" hidden>+</button>
@@ -713,6 +770,13 @@
         t.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
         return t.content.firstChild;
       };
+      // Viivakuvake spritestä (#i-nimi)
+      const ln = (n, cls = 'ln') => { const NS = 'http://www.w3.org/2000/svg', s0 = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+        s0.setAttribute('class', cls); s0.setAttribute('aria-hidden', 'true'); s0.setAttribute('viewBox', '0 0 24 24'); u.setAttribute('href', `#i-${n}`); s0.append(u); return s0; };
+      const withIco = (n, text) => [ln(n), ' ', text];
+      const CAT_ICON = { asuminen: 'house', ruoka: 'cart', koira: 'paw', koti: 'basket', yhdessa: 'star', vapaa: 'star', muut: 'box', auto: 'car', puhelin: 'phone', vaatteet: 'shirt', harrastus: 'dumbbell' };
+      const catIco = (c) => ln(CAT_ICON[c.id] || 'tag');
+      const careIco = (c) => ln(/lääke|madotus/i.test(c.title) ? 'pill' : /rokot/i.test(c.title) ? 'syringe' : /suodat|tuuletin/i.test(c.title) ? 'fan' : /palovaroit|savu/i.test(c.title) ? 'flame' : /ilmalämpö|pumppu|pakast/i.test(c.title) ? 'snow' : c.group === 'dog' ? 'paw' : 'wrench');
       const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
       // Kumoa: tilannekuva tilasta ennen poistoa; "Kumoa" palauttaa sen ja synkronoi (rivit palaavat pilveen)
       let undoSnap = null;
@@ -1226,7 +1290,7 @@
           bento(d, evs, upcoming),
         );
         const left = el('div', { class: 'stack' },
-          el('section', { class: 'card' },
+          el('section', { class: `card${evs.length ? '' : ' empty-day'}` },
             el('div', { class: 'card-head' }, el('h2', {}, ui.space === 'perhe' ? 'Päivämme' : 'Päiväni'),
               el('button', { type: 'button', class: 'btn primary dup-add', onclick: () => openEvent(null, d) }, '+ Tapahtuma')),
             agenda(d)),
@@ -1242,39 +1306,45 @@
       }
 
       // Teema B: värikkäät ruudut etusivulla
+      // Tänään-ruudut: leveä Seuraavaksi-palkki ja neljä kirkasta ruutua. Tyhjät tilat kääntyvät iloisiksi.
       function bento(d, evs, upcoming) {
         const go = (fn) => () => { fn(); render(); scrollTo(0, 0); };
         const hm = nowHm();
         let next = evs.find((e) => (e.end || e.start) >= hm), nextDay = d;
         for (let i = 1; !next && i <= 14; i++) { const l = eventsOn(addDays(d, i)); if (l.length) { next = l[0]; nextDay = addDays(d, i); } }
         const when = next ? (nextDay === d ? `Tänään ${next.start}` : nextDay === addDays(d, 1) ? `Huomenna ${next.start}` : `${WD[wdIdx(nextDay)]} ${parse(nextDay).getDate()}.${parse(nextDay).getMonth() + 1}. ${next.start}`) : '';
+        const tile = (cls, kicker, icon, body, onclick) => el('button', { type: 'button', class: `bt ${cls}`, onclick },
+          el('span', { class: 'bt-top' }, el('span', { class: 'kicker' }, kicker), ln(icon)), el('span', { class: 'bt-body' }, body));
         const tiles = [
-          el('button', { type: 'button', class: 'bt bt-blue', onclick: go(() => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = nextDay; }) },
-            el('span', { class: 'kicker' }, next ? `Seuraavaksi · ${when}` : 'Seuraavaksi'), el('b', {}, next ? next.title : 'Ei tulevia tapahtumia'),
-            next && next.people?.length ? el('small', {}, next.people.join(', ')) : null),
+          el('button', { type: 'button', class: 'bt bt-blue bt-wide', onclick: go(() => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = nextDay; }) },
+            el('span', { class: 'bt-ic' }, ln(next ? 'cal' : 'moon')),
+            el('span', { class: 'bt-txt' }, el('span', { class: 'kicker' }, next ? `Seuraavaksi · ${when}` : 'Kalenteri tyhjä'),
+              el('b', {}, next ? next.title : 'Vapaata – ei tulevia menoja'), next && next.people?.length ? el('small', {}, next.people.join(', ')) : null)),
         ];
         if (ui.space === 'perhe') {
-          const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d];
-          const open = toBuy().length;
+          const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d], open = toBuy().length;
+          const dog = sp().dog, dd = sp().dogDone || {}, tasks = dog ? dog.tasks : [];
+          const doneN = tasks.filter((t) => dd[`${d}|${t.id}`]).length, nextTask = tasks.find((t) => !dd[`${d}|${t.id}`]);
+          const keep = MS; MS = 'perhe'; const m = curMonth(), left = budgetTotal() - monthSpent(m); MS = keep;
           tiles.push(
-            el('button', { type: 'button', class: 'bt bt-yellow', onclick: () => r ? openRecipe(r) : go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() },
-              el('span', { class: 'emo' }, r ? (r.emoji || '🍽️') : '🍽️'), el('span', { class: 'kicker' }, 'Tänään ruokana'), el('b', {}, r ? r.name : meal || 'Ei vielä valittu')),
-            el('button', { type: 'button', class: 'bt bt-red', onclick: go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }) },
-              el('span', { class: 'kicker' }, 'Kauppalista'), el('span', { class: 'big' }, String(open)), el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')),
-            (() => { const keep = MS; MS = 'perhe'; const m = curMonth(), left = budgetTotal() - monthSpent(m); MS = keep;
-              return el('button', { type: 'button', class: 'bt bt-green', onclick: go(() => { ui.view = 'money'; ui.month = m; }) },
-                el('span', { class: 'kicker' }, `Talous · ${FI_MONTHS[Number(m.slice(5)) - 1]}`), el('span', { class: 'big', style: 'font-size:26px' }, fmtEur(left)),
-                el('small', {}, left >= 0 ? 'jäljellä budjetista' : 'yli budjetin')); })());
+            tile('bt-yellow', 'Ruokana', 'fork', r || meal ? el('b', {}, r ? r.name : meal) : el('b', {}, '+ Valitse ruoka'),
+              () => r ? openRecipe(r) : r || meal ? go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() : pickMeal(d)),
+            tile('bt-red', 'Kauppalista', 'cart', open ? [el('span', { class: 'big' }, String(open)), ' ', el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')] : el('b', {}, 'Kaikki ostettu ✓'),
+              go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; })),
+            tile('bt-green', dog ? dog.name : 'Koira', 'paw', tasks.length ? [el('span', { class: 'big' }, `${doneN}/${tasks.length}`), ' ',
+              el('small', {}, nextTask ? `${nextTask.title.toLowerCase()}${nextTask.time ? ' ' + nextTask.time : ''}` : 'kaikki tehty')] : el('b', {}, 'Aloita Kodista'),
+              go(() => { ui.view = 'home'; })),
+            tile('bt-pink', 'Budjetti', 'wallet', [el('span', { class: 'big' }, fmtEur(Math.abs(left))), el('small', { style: 'display:block' }, left >= 0 ? 'jäljellä' : 'yli budjetin')],
+              go(() => { ui.view = 'money'; ui.month = m; })));
         } else {
           const todo = sp().todos.filter((t) => !t.done).length;
           const rs = routinesOn(d), rd = rs.filter((x) => routineDone(d).includes(x.id)).length;
+          const keep = MS; MS = 'oma'; const m = curMonth(), left = budgetTotal() - monthSpent(m); MS = keep;
           tiles.push(
-            el('button', { type: 'button', class: 'bt bt-yellow', onclick: go(() => { ui.view = 'todos'; }) },
-              el('span', { class: 'kicker' }, 'Tehtävät'), el('span', { class: 'big' }, String(todo)), el('small', {}, 'avointa')),
-            el('button', { type: 'button', class: 'bt bt-red', onclick: go(() => { ui.view = 'routines'; }) },
-              el('span', { class: 'kicker' }, 'Rutiinit tänään'), el('span', { class: 'big' }, `${rd}/${rs.length}`), el('small', {}, 'tehty')),
-            el('button', { type: 'button', class: 'bt bt-green', onclick: go(() => { ui.view = 'calendar'; ui.cal = 'two'; }) },
-              el('span', { class: 'kicker' }, 'Seuraavat 14 pv'), el('span', { class: 'big' }, String(upcoming)), el('small', {}, 'tapahtumaa')));
+            tile('bt-yellow', 'Tehtävät', 'star', todo ? [el('span', { class: 'big' }, String(todo)), ' ', el('small', {}, 'avointa')] : el('b', {}, 'Kaikki tehty ✓'), go(() => { ui.view = 'todos'; })),
+            tile('bt-red', 'Rutiinit', 'repeat', rs.length ? [el('span', { class: 'big' }, `${rd}/${rs.length}`), ' ', el('small', {}, rd === rs.length ? 'kaikki tehty' : 'tehty')] : el('b', {}, 'Ei rutiineja tänään'), go(() => { ui.view = 'routines'; })),
+            tile('bt-green', 'Seuraavat 14 pv', 'cal', upcoming ? [el('span', { class: 'big' }, String(upcoming)), ' ', el('small', {}, 'tapahtumaa')] : el('b', {}, 'Vapaat kaksi viikkoa'), go(() => { ui.view = 'calendar'; ui.cal = 'two'; })),
+            tile('bt-pink', 'Oma budjetti', 'wallet', [el('span', { class: 'big' }, fmtEur(Math.abs(left))), el('small', { style: 'display:block' }, left >= 0 ? 'jäljellä' : 'yli budjetin')], go(() => { ui.view = 'money'; ui.month = m; })));
         }
         return el('div', { class: 'bento' }, tiles);
       }
@@ -1500,8 +1570,8 @@
             el('div', { class: 'big' }, fmtEur(spent), ' ', el('small', {}, `/ ${fmtEur(total)}`)),
             el('div', { class: 'mbar' }, el('i', { class: spent > total ? 'over' : '', style: `width:${total ? Math.min(100, (spent / total) * 100) : 0}%` })),
             el('div', { class: 'row' }, el('span', {}, spent <= total ? 'Jäljellä ' : 'Yli ', el('b', {}, fmtEur(Math.abs(total - spent)))), isCur ? el('span', {}, `${daysLeft} päivää kuuta jäljellä`) : null)),
-          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, '📄 Tuo tiliote (OP, CSV)'),
-          bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, '⚖️'),
+          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, ...withIco('file', 'Tuo tiliote (OP, CSV)')),
+          bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, ln('scale')),
             el('div', { class: 't' }, 'Yhteiset kulut', el('b', {}, `${b.from} → ${b.to}: ${fmtEur(b.amount)}`)),
             el('button', { type: 'button', class: 'btn', onclick: () => {
               if (!confirm(`Merkitäänkö, että ${b.from} maksoi ${fmtEur(b.amount)} (${b.to})?`)) return;
@@ -1514,7 +1584,7 @@
             f.cats.map((c, i) => {
               const sc = exps.filter((e) => e.cat === c.id).reduce((a, e) => a + e.amount, 0), over = c.limit && sc > c.limit;
               return el('button', { type: 'button', class: 'mcat', style: 'width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink)', onclick: () => openExpense({ cat: c.id }) },
-                el('span', { class: 'ic', 'aria-hidden': 'true' }, c.emoji), el('b', {}, c.name),
+                el('span', { class: 'ic', 'aria-hidden': 'true' }, catIco(c)), el('b', {}, c.name),
                 el('span', { class: `n${over ? ' over' : ''}` }, `${fmtEur(sc)} / ${fmtEur(c.limit)}`),
                 el('span', { class: 'tr' }, el('i', { style: `width:${c.limit ? Math.min(100, (sc / c.limit) * 100) : 0}%;background:${over ? 'var(--danger)' : CAT_COLORS[i % CAT_COLORS.length]}` })));
             })),
@@ -1529,7 +1599,7 @@
           el('section', { class: 'card' },
             el('div', { class: 'card-head' }, el('h2', {}, isCur ? 'Tämän kuun kulut' : 'Kuun kulut'), el('button', { type: 'button', class: 'linkbtn dup-add', onclick: () => openExpense() }, '+ Kulu')),
             shownExp.length ? shownExp.map((e) => { const c = catById(e.cat);
-              return el('div', { class: 'mrow' }, el('span', { class: 'ic', 'aria-hidden': 'true' }, c.emoji),
+              return el('div', { class: 'mrow' }, el('span', { class: 'ic', 'aria-hidden': 'true' }, catIco(c)),
                 el('span', { class: 't' }, el('b', {}, e.note || c.name), el('div', {}, [`${parse(e.date).getDate()}.${parse(e.date).getMonth() + 1}.`, ...(moneyScope() === 'perhe' ? [e.payer, e.shared ? 'jaettu' : 'oma'] : [])].filter(Boolean).join(' · '))),
                 el('span', { class: 'sum' }, fmtEur(e.amount)),
                 el('button', { type: 'button', class: 'x', 'aria-label': `Poista ${e.note || c.name}`, onclick: () => withUndo(`Poistettu: ${fmtEur(e.amount)}`, () => { MP().expenses = MP().expenses.filter((x) => x !== e); commit(); }) }, '×')); })
@@ -1722,7 +1792,7 @@
         let payer = ppl.includes(state.me) ? state.me : ppl[0] || '';
         const draw = () => {
           const sel = items.filter((r) => r.on), sum = sel.reduce((a, r) => a - r.amount, 0);
-          fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? '📄 Tiliote omaan talouteen' : '📄 Tiliote yhteiseen talouteen'),
+          fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? 'Tiliote omaan talouteen' : 'Tiliote yhteiseen talouteen'),
             el('p', { class: 'sub', style: 'margin:0' }, `${items.length} menoa${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${skippedIn} tuloa ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
             ppl.length ? el('div', { class: 'cs', role: 'radiogroup', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', role: 'radio', 'aria-checked': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
             el('div', { style: 'display:grid;max-height:48vh;overflow-y:auto' }, items.length ? items.map((r) => { const c = catById(r.cat);
@@ -1730,7 +1800,7 @@
                 el('input', { type: 'checkbox', checked: r.on, 'aria-label': `Tuo ${r.payee}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
                 el('span', { class: 't' }, el('b', {}, r.payee || r.desc || 'Tuntematon'),
                   el('div', {}, `${parse(r.date).getDate()}.${parse(r.date).getMonth() + 1}.`, ' · ',
-                    el('button', { type: 'button', class: 'linkbtn', onclick: () => chooseCat(r, draw) }, `${c.emoji} ${c.name} ▾`), ' · ',
+                    el('button', { type: 'button', class: 'linkbtn', onclick: () => chooseCat(r, draw) }, `${c.name} ▾`), ' · ',
                     moneyScope() === 'perhe' ? el('button', { type: 'button', class: 'linkbtn', style: 'color:var(--muted)', onclick: () => { r.shared = !r.shared; draw(); } }, r.shared ? 'jaettu' : 'oma') : null,
                     r.bill ? el('span', { style: 'color:var(--t-green);font-weight:700' }, ` · ✓ lasku ${r.bill.name}`)
                       : el('button', { type: 'button', class: 'linkbtn', style: `margin-left:6px;color:${r.newBill ? 'var(--t-green)' : 'var(--muted)'}`, onclick: () => { r.newBill = !r.newBill; draw(); } }, r.newBill ? '✓ toistuva lasku' : '+ lasku'))),
@@ -1785,7 +1855,7 @@
         return el('section', { class: 'card', style: 'margin-bottom:10px' },
           el('div', { class: 'card-head' }, el('h2', {}, title), el('button', { type: 'button', class: `linkbtn${group === 'home' ? ' dup-add' : ''}`, onclick: () => openCare(null, group) }, '+ Lisää')),
           list.length ? list.map((c) => el('div', { class: 'mrow' },
-            el('button', { type: 'button', class: 'ic', style: 'border:0', 'aria-label': `Muokkaa ${c.title}`, onclick: () => openCare(c, group) }, c.emoji || '🔧'),
+            el('button', { type: 'button', class: 'ic', style: 'border:0', 'aria-label': `Muokkaa ${c.title}`, onclick: () => openCare(c, group) }, careIco(c)),
             el('button', { type: 'button', class: 't', style: 'border:0;background:none;text-align:left;color:var(--ink);padding:0', onclick: () => openCare(c, group) },
               el('b', {}, c.title), el('div', { class: c.due && c.due < today() ? 'late' : '' }, c.who ? el('span', { class: 'who', style: `background:${pcol(c.who)}` }, c.who[0]) : null,
                 [c.due ? dueText(c.due) : '', everyLabel(c.every), c.remind ? '🔔' : ''].filter(Boolean).join(' · '))),
@@ -1800,7 +1870,7 @@
         return el('div', {},
           el('div', { class: 'kicker' }, 'Koti'), el('h1', {}, 'Koti'),
           el('div', { class: 'dog' },
-            el('div', { class: 'card-head', style: 'margin-bottom:10px' }, el('div', {}, el('div', { class: 'kicker' }, 'Tänään'), el('h2', {}, `🐶 ${dog.name}`)), el('button', { type: 'button', class: 'btn', onclick: openDog }, 'Muokkaa')),
+            el('div', { class: 'card-head', style: 'margin-bottom:10px' }, el('div', {}, el('div', { class: 'kicker' }, 'Tänään'), el('h2', {}, ln('paw'), dog.name)), el('button', { type: 'button', class: 'btn', onclick: openDog }, 'Muokkaa')),
             el('div', { class: 'dogtiles' }, dog.tasks.map((t) => {
               const k = `${d}|${t.id}`, done = dd[k];
               return el('button', { type: 'button', class: 'dt', 'aria-pressed': String(!!done), onclick: () => {
@@ -1809,14 +1879,14 @@
                 if (!done && dog.tasks.every((x) => dd[`${d}|${x.id}`])) setTimeout(confetti, 200);
               } }, el('span', { class: 'c', 'aria-hidden': 'true' }, done ? '✓' : ''), el('span', {}, t.title, el('small', {}, done ? [done.by, done.at].filter(Boolean).join(' ') : t.time ? `klo ${t.time}` : '')));
             })),
-            left != null ? el('div', { class: 'warn' }, el('span', { class: 'sp' }, left > 0 ? `🦴 Ruoka riittää noin ${left} päivää` : '🦴 Ruoka on todennäköisesti lopussa'),
+            left != null ? el('div', { class: 'warn' }, el('span', { class: 'sp' }, left > 0 ? `Ruoka riittää noin ${left} päivää` : 'Ruoka on todennäköisesti lopussa'),
               left <= 7 ? el('button', { type: 'button', class: 'btn', onclick: toList }, 'Kauppalistalle') : null,
               el('button', { type: 'button', class: 'btn', onclick: () => { dog.food.bought = today(); save(); render(); toast('Ruokasäkki merkitty ostetuksi'); } }, 'Ostettu tänään'))
-              : el('div', { class: 'warn' }, el('span', { class: 'sp' }, '🦴 Seuraa ruoan riittävyyttä'), el('button', { type: 'button', class: 'btn', onclick: () => { dog.food = { lasts: (dog.food && dog.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään'))),
+              : el('div', { class: 'warn' }, el('span', { class: 'sp' }, 'Seuraa ruoan riittävyyttä'), el('button', { type: 'button', class: 'btn', onclick: () => { dog.food = { lasts: (dog.food && dog.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään'))),
           careCard('dog', 'Koiran terveys'),
           careCard('home', 'Kodin ylläpito'),
           el('div', { style: 'margin-bottom:10px' }, routinesCard(d)),
-          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: () => { ui.view = 'routines'; render(); scrollTo(0, 0); } }, '🔁 Kaikki rutiinit'),
+          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: () => { ui.view = 'routines'; render(); scrollTo(0, 0); } }, ...withIco('repeat', 'Kaikki rutiinit')),
           null);
       }
       function openCare(c, group) {
@@ -1834,7 +1904,7 @@
           $('xDlg').close(); commit();
         };
         fill($('xBody'), el('h2', {}, c ? c.title : group === 'dog' ? 'Koiran terveys' : 'Kodin ylläpito'),
-          el('label', { class: 'field' }, 'Tehtävä', title), em, every, el('label', { class: 'field' }, 'Seuraavan kerran', due), who,
+          el('label', { class: 'field' }, 'Tehtävä', title), every, el('label', { class: 'field' }, 'Seuraavan kerran', due), who,
           el('label', { class: 'cb' }, remind, 'Muistuta puhelimeen klo 9 sinä päivänä'),
           el('div', { class: 'actions' },
             c ? el('button', { type: 'button', class: 'btn danger', onclick: () => { $('xDlg').close(); withUndo(`Poistettu: ${c.title}`, () => { P().care = P().care.filter((x) => x !== c); commit(); }); } }, 'Poista') : null,
@@ -1853,7 +1923,7 @@
           (() => { const tm = el('input', { type: 'time', value: t.time || '', 'aria-label': 'Kellonaika', onchange: (e) => { t.time = e.target.value; } }); return tm; })(),
           el('button', { type: 'button', class: 'x', 'aria-label': `Poista ${t.title}`, onclick: () => { tasks.splice(tasks.indexOf(t), 1); draw(); } }, '×'))));
         draw();
-        fill($('xBody'), el('h2', {}, '🐶 Koira'), el('label', { class: 'field' }, 'Nimi', name),
+        fill($('xBody'), el('h2', {}, 'Koira'), el('label', { class: 'field' }, 'Nimi', name),
           el('div', { class: 'kicker' }, 'Päivän kuittaukset'), box,
           el('button', { type: 'button', class: 'btn', onclick: () => { tasks.push({ id: uid().slice(0, 8), title: 'Uusi', time: '' }); draw(); } }, '+ Lisää kuittaus'),
           el('div', { class: 'kicker' }, 'Ruoka'), el('label', { class: 'field' }, 'Säkki riittää (päivää)', lasts), el('label', { class: 'field' }, 'Säkki avattu', bought),
@@ -1970,11 +2040,11 @@
         return el('section', { class: 'card' },
           el('div', { class: 'weeknav' }, nav(-7, 'Edellinen viikko'), el('h2', {}, `Viikko ${weekNo(parse(mon))}`), nav(7, 'Seuraava viikko')),
           sp().recipes.length ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:8px', onclick: () => openDraw(days) },
-            `🎲 Arvonta${free.length ? ` · ${free.length} tyhjää päivää` : ''}`) : null,
+            ...withIco('dice', `Arvonta${free.length ? ` · ${free.length} tyhjää päivää` : ''}`)) : null,
           planned.length ? el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-bottom:10px', onclick: () => {
             const times = new Map(); planned.forEach((r) => times.set(r, (times.get(r) || 0) + 1));   // sama resepti kahdesti = tuplamäärä
             let n = 0; times.forEach((k, r) => { n += addRecipeToList(r, (r.servings || 4) * k); }); commit(); toast(`${times.size} reseptin ainekset (${n}) lisätty kauppalistalle`);
-          } }, '🛒 Lisää viikon reseptien ainekset kauppalistalle') : null,
+          } }, ...withIco('cart', 'Viikon ainekset kauppalistalle')) : null,
           el('div', { class: 'meals' }, days.map((d, i) => {
             const r = recipeById(sp().mealRecipe[d]), txt = r ? `${r.emoji || '🍽️'} ${r.name}` : sp().meals[d];
             return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`),
@@ -2122,9 +2192,9 @@
         const row = (x) => checkRow(x.done, x.qty ? `${x.text} · ${x.qty}` : x.text, [x.done && x.doneBy ? `✓ ${x.doneBy}` : '', x.from ? `🍽 ${x.from}` : ''].filter(Boolean).join(' · '), () => { x.done = !x.done; commit(); }, () => { sp().grocery = sp().grocery.filter((y) => y !== x); commit(); });
         return el('div', {},
           el('div', { style: 'display:flex;gap:8px;margin-bottom:10px' },
-            el('button', { type: 'button', class: 'btn primary', style: 'flex:1', onclick: shareList }, '📤 Jaa viestillä'),
-            el('button', { type: 'button', class: 'btn', style: 'flex:1', onclick: openPantry }, '🏠 Perusvarasto')),
-          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: () => { MS = 'perhe'; openExpense({ cat: (finance().cats.find((c) => /ruoka/i.test(c.name)) || {}).id, note: 'Kauppa', scope: 'perhe' }); } }, '💳 Kirjaa kauppaostos budjettiin'),
+            el('button', { type: 'button', class: 'btn primary', style: 'flex:1', onclick: shareList }, ...withIco('share', 'Jaa viestillä')),
+            el('button', { type: 'button', class: 'btn', style: 'flex:1', onclick: openPantry }, ...withIco('house', 'Perusvarasto'))),
+          el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: () => { MS = 'perhe'; openExpense({ cat: (finance().cats.find((c) => /ruoka/i.test(c.name)) || {}).id, note: 'Kauppa', scope: 'perhe' }); } }, ...withIco('card', 'Kirjaa kauppaostos budjettiin')),
           el('section', { class: 'card' }, el('div', { class: 'addrow', style: 'margin-top:0' }, inp, el('button', { type: 'button', class: 'btn round primary', 'aria-label': 'Lisää', onclick: add }, '+')),
             srcs.length ? el('div', { class: 'chips', style: 'margin:10px 0 0' }, srcs.map((s0) => el('span', { class: 'chip' }, `🍽 ${s0}`))) : null),
           rids.length ? el('section', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'kicker', style: 'margin-bottom:4px' }, 'Resepteistä · muuta annosmäärää'), rids.map(recRow)) : null,
@@ -2149,7 +2219,7 @@
           const add = (v) => { v = normName(v); if (!v || pan.includes(v)) return; pan.push(v); pan.sort((a, b) => a.localeCompare(b, 'fi')); save(); draw(); };
           inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(inp.value); });
           const sugg = [...new Set(sp().grocery.filter((x) => !x.done && x.rid && x.cat === 'Kuivatuotteet' && !inPantry(x)).map((x) => normName(x.text)))].filter((n) => !pan.includes(n)).slice(0, 30);
-          fill($('xBody'), el('h2', {}, '🏠 Perusvarasto'),
+          fill($('xBody'), el('h2', {}, 'Perusvarasto'),
             el('p', { class: 'sub', style: 'margin:0' }, 'Asiat, joita on kotona aina. Reseptien ainekset, joiden nimessä nämä ovat, menevät kauppalistalla "Tarkista kaapista" -kohtaan eivätkä ostoslistalle.'),
             el('div', { class: 'chips', style: 'margin:0' }, pan.length ? pan.map((x) => el('button', { type: 'button', class: 'chip', 'aria-label': `Poista ${x}`, onclick: () => { sp().pantry = pan.filter((y) => y !== x); save(); draw(); } }, x, ' ×')) : el('span', { class: 'empty' }, 'Ei vielä mitään.')),
             el('div', { class: 'addrow', style: 'margin:0' }, inp, el('button', { type: 'button', class: 'btn', onclick: () => add(inp.value) }, 'Lisää')),
@@ -2204,8 +2274,8 @@
           ...(r.ingredients || []).map((i) => el('div', { class: 'check' }, el('span', { class: 'txt' }, i.name), el('b', { style: 'font-variant-numeric:tabular-nums' }, fmtQ(i.qty, i.unit, f)))),
           listServ(r.id) ? el('p', { class: 'sub', style: 'margin:10px 0 0' }, `Kauppalistalla nyt ${listServ(r.id)} annosta.`) : null,
           el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-top:12px', onclick: () => { const had = listServ(r.id), n = addRecipeToList(r, vServ); commit(); $('rDlg').close(); toast(had ? `${r.name}: kauppalista päivitetty ${vServ} annokselle` : `${r.name}: ${n} ainesta lisätty kauppalistalle (${vServ} annosta)`); } },
-            listServ(r.id) ? `🛒 Päivitä kauppalista (${vServ} annosta)` : `🛒 Lisää ainekset kauppalistalle (${vServ} annosta)`),
-          cookSteps(r).length ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => openCook(r) }, '👩‍🍳 Kokkaustila') : null,
+            ...withIco('cart', listServ(r.id) ? `Päivitä kauppalista (${vServ} annosta)` : `Lisää ainekset kauppalistalle (${vServ} annosta)`)),
+          cookSteps(r).length ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => openCook(r) }, ...withIco('pan', 'Kokkaustila')) : null,
           el('label', { class: 'cb', style: 'margin-top:8px' }, el('input', { type: 'checkbox', checked: drawPool().includes(r.id), onchange: (e) => {
             const l = drawPool().filter((x) => x !== r.id); if (e.target.checked) l.push(r.id); sp().drawPool = l; save();
           } }), '🎲 Mukana viikon arvonnassa'),
@@ -2505,14 +2575,14 @@
         inp._kkSync = () => {
           const v = inp.value, t = today();
           btn.classList.toggle('empty', !v);
-          btn.replaceChildren(el('span', { class: 'ico', 'aria-hidden': 'true' }, '📅'), v ? (v === t ? `Tänään · ${fmtDate(v)}` : v === addDays(t, 1) ? `Huomenna · ${fmtDate(v)}` : fmtDate(v)) : 'Valitse päivä');
+          btn.replaceChildren(el('span', { class: 'ico', 'aria-hidden': 'true' }, ln('cal')), v ? (v === t ? `Tänään · ${fmtDate(v)}` : v === addDays(t, 1) ? `Huomenna · ${fmtDate(v)}` : fmtDate(v)) : 'Valitse päivä');
         };
         watchValue(inp); inp._kkSync();
       }
       function enhanceTime(inp) {
         const btn = el('button', { type: 'button', class: 'pick-btn time', 'aria-label': labelOf(inp) || 'Kellonaika', onclick: () => openTimePicker(inp) });
         inp.style.display = 'none'; inp.after(btn);
-        inp._kkSync = () => { btn.classList.toggle('empty', !inp.value); btn.replaceChildren(el('span', { class: 'ico', 'aria-hidden': 'true' }, '🕒'), inp.value || 'Aika'); };
+        inp._kkSync = () => { btn.classList.toggle('empty', !inp.value); btn.replaceChildren(el('span', { class: 'ico', 'aria-hidden': 'true' }, ln('clock')), inp.value || 'Aika'); };
         watchValue(inp); inp._kkSync();
       }
       function enhanceNumber(inp) {
