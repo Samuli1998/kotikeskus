@@ -249,6 +249,15 @@
       .gate-box .brand b { font: 800 20px var(--sans); }
       .gate-box .logo { width: 48px; height: 48px; border-radius: 14px; }
       .gate-lead { margin: 0; color: var(--muted); font-size: 14px; }
+      /* Pieni "valot syttyvät" -animaatio logon alla: neljä ikkunaa syttyy vuorotellen tiilien väreissä */
+      .gate-lights { display: flex; gap: 6px; margin: -4px 0 0; }
+      .gate-lights i { width: 22px; height: 6px; border-radius: 999px; opacity: .28; animation: c-light 3.2s ease-in-out infinite; }
+      .gate-lights i:nth-child(1) { background: var(--t-blue); }
+      .gate-lights i:nth-child(2) { background: var(--t-yellow); animation-delay: .8s; }
+      .gate-lights i:nth-child(3) { background: var(--t-red); animation-delay: 1.6s; }
+      .gate-lights i:nth-child(4) { background: var(--t-green); animation-delay: 2.4s; }
+      @keyframes c-light { 0%, 50%, 100% { opacity: .28; transform: scaleX(1); } 12%, 38% { opacity: 1; transform: scaleX(1.35); } }
+      @media (prefers-reduced-motion: reduce) { .gate-lights i { animation: none; opacity: .8; } }
       .gate-box h1 { margin: 4px 0 0; font-size: 30px; }
       .gate-box .field input { width: 100%; box-sizing: border-box; }
       .pw { position: relative; display: block; }
@@ -684,6 +693,7 @@
         </div>
         <form class="gate-box" id="authForm" novalidate>
           <div class="brand"><img class="logo" src="icon.svg" alt="" width="34" height="34" /><div><small>Perhe ja oma</small><b>Kotikeskus</b></div></div>
+          <div class="gate-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <p class="gate-lead">Kodin arki yhdessä paikassa: kalenteri, ruoat, talous ja koira.</p>
           <h1 id="aTitle">Kirjaudu</h1>
           <label class="field">Sähköposti<input type="email" id="aEmail" autocomplete="email" inputmode="email" placeholder="nimi@esimerkki.fi" required /></label>
