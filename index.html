@@ -253,6 +253,12 @@
         <div class="field" id="fPeopleWrap">Kenelle<div class="chips" id="fPeople" style="margin:0"></div></div>
         <label class="field">Muistiinpano<input type="text" id="fNote" maxlength="120" placeholder="esim. eväät mukaan" /></label>
         <label class="cb"><input type="checkbox" id="fRepeat" /> Toistuu joka viikko</label>
+        <label class="field">Muistutus puhelimeen
+          <select id="fRemind">
+            <option value="">Ei muistutusta</option><option value="0">Kun alkaa</option><option value="10">10 min ennen</option>
+            <option value="30">30 min ennen</option><option value="60">1 h ennen</option><option value="1440">1 päivä ennen</option>
+          </select>
+        </label>
         <div class="actions">
           <button type="button" class="btn danger" id="evDel">Poista</button>
           <button type="button" class="btn" id="evCancel">Peruuta</button>
@@ -271,6 +277,13 @@
         <div class="field" id="sCloud">Perheen tunnukset<div id="sMembers"></div>
           <div>Kutsukoodi muille: <span class="code" id="sCode">–</span> <button type="button" class="btn" id="sNewCode">Uusi koodi</button></div>
           <small id="sAccount"></small>
+        </div>
+        <div class="field">Muistutukset tähän laitteeseen
+          <span id="pushState" style="font-weight:400;color:var(--ink)">–</span>
+          <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">
+            <button type="button" class="btn primary" id="pushOn">Ota muistutukset käyttöön</button>
+            <button type="button" class="btn" id="pushTest">Lähetä testi-ilmoitus</button>
+          </div>
         </div>
         <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="sLogout">Kirjaudu ulos</button></div>
         <div class="actions"><button type="submit" class="btn primary">Valmis</button></div>
@@ -594,7 +607,7 @@
         for (const e of evs) {
           if (!line && e.start > hm) { box.append(el('div', { class: 'nowline' }, `Nyt ${hm}`)); line = true; }
           const past = d < today() || (isToday && (e.end || e.start) < hm);
-          const who = [e.people?.length ? `${e.people.join(', ')}` : '', e._space !== ui.space ? 'Perheen kalenteri' : '', e.note].filter(Boolean).join(' · ');
+          const who = [e.people?.length ? `${e.people.join(', ')}` : '', e._space !== ui.space ? 'Perheen kalenteri' : '', e.note, e.remind != null ? '🔔 ' + remindLabel(e.remind) : ''].filter(Boolean).join(' · ');
           box.append(el('button', { type: 'button', class: `ev${past ? ' past' : ''}`, style: `--c:var(--c-${e.kind})`, onclick: () => openEvent(e) },
             el('span', { class: 't' }, e.start, e.end ? el('small', {}, e.end) : null), el('span', { class: 'bar' }),
             el('span', {}, el('div', { class: 'kind' }, kindName[e.kind] || 'Muu'), el('div', { class: 'title' }, e.title), who ? el('div', { class: 'who' }, who) : null)));
@@ -705,9 +718,11 @@
         const dayChips = el('div', { class: 'chips', style: 'margin:8px 0 0' });
         const drawDays = () => dayChips.replaceChildren(...WD.map((w, i) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(days.has(i)), onclick: () => { days.has(i) ? days.delete(i) : days.add(i); drawDays(); } }, w)));
         drawDays();
+        const remind = el('input', { type: 'checkbox' });
         const add = () => {
           if (!title.value.trim() || !days.size) return toast('Anna nimi ja vähintään yksi päivä.');
-          sp().routines.push({ id: uid(), title: title.value.trim(), time: time.value, who: who.value, days: [...days].sort() });
+          if (remind.checked && !time.value) return toast('Muistutus tarvitsee kellonajan.');
+          sp().routines.push({ id: uid(), title: title.value.trim(), time: time.value, who: who.value, days: [...days].sort(), remind: remind.checked });
           commit();
         };
         title.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
@@ -720,10 +735,11 @@
             el('section', { class: 'card' },
               el('div', { class: 'card-head' }, el('h2', {}, 'Kaikki rutiinit')),
               sp().routines.length ? sp().routines.slice().sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).map((r) =>
-                el('div', { class: 'check' }, el('span', { class: 'txt' }, r.title, el('div', { class: 'meta' }, [r.time, r.days.length === 7 ? 'Joka päivä' : r.days.map((i) => WD[i]).join(' '), r.who].filter(Boolean).join(' · '))),
+                el('div', { class: 'check' }, el('span', { class: 'txt' }, r.title, el('div', { class: 'meta' }, [r.time, r.days.length === 7 ? 'Joka päivä' : r.days.map((i) => WD[i]).join(' '), r.who, r.remind ? '🔔' : ''].filter(Boolean).join(' · '))),
                   el('button', { type: 'button', class: 'x', 'aria-label': 'Poista', onclick: () => { sp().routines = sp().routines.filter((x) => x !== r); commit(); } }, '×')))
                 : el('div', { class: 'empty' }, 'Ei vielä rutiineja.'),
               el('div', { class: 'addrow' }, title, time),
+              el('label', { class: 'cb', style: 'margin-top:8px' }, remind, 'Muistuta puhelimeen kellonaikana'),
               el('div', { class: 'addrow', style: 'margin-top:8px' }, ui.space === 'perhe' ? who : null, el('button', { type: 'button', class: 'btn primary', onclick: add }, 'Lisää rutiini')),
               dayChips)));
       }
@@ -848,6 +864,7 @@
         $('fEnd').value = e?.end || '';
         $('fNote').value = e?.note || '';
         $('fRepeat').checked = !!e?.repeat;
+        $('fRemind').value = e ? (e.remind == null ? '' : String(e.remind)) : '30';
         chosen = new Set(e?.people || (ui.filter ? [ui.filter] : []));
         $('fPeopleWrap').hidden = editingSpace !== 'perhe';
         drawChosen();
@@ -857,7 +874,7 @@
       $('evForm').addEventListener('submit', () => {
         const list = state.spaces[editingSpace].events;
         const e = { id: editing?.id || uid(), title: $('fTitle').value.trim(), date: $('fDate').value, kind: $('fKind').value, start: $('fStart').value, end: $('fEnd').value,
-          note: $('fNote').value.trim(), repeat: $('fRepeat').checked, people: editingSpace === 'perhe' ? state.spaces.perhe.people.filter((p) => chosen.has(p)) : [] };
+          note: $('fNote').value.trim(), repeat: $('fRepeat').checked, remind: $('fRemind').value === '' ? null : Number($('fRemind').value), people: editingSpace === 'perhe' ? state.spaces.perhe.people.filter((p) => chosen.has(p)) : [] };
         if (!e.title || !e.date || !e.start) return;
         state.spaces[editingSpace].events = list.filter((x) => x.id !== e.id).concat(e);
         commit();
@@ -880,12 +897,48 @@
         $('sNewCode').hidden = !cloud.household;
         $('sMembers').replaceChildren(...(cloud.members.length ? cloud.members.map((m) => el('span', { class: 'chip' }, m.name || 'Nimetön')) : [el('span', {}, 'Ei vielä perhettä')]));
         $('sAccount').textContent = cloud.user ? 'Kirjautuneena: ' + cloud.user.email : '';
+        pushStatus();
         $('setDlg').showModal();
       }
       $('sNewCode').addEventListener('click', async () => {
         const { data, error } = await sb.rpc('kk_new_code');
         if (error) return toast('Koodin vaihto epäonnistui.');
         cloud.household.invite_code = data; $('sCode').textContent = data; toast('Vanha koodi ei enää toimi.');
+      });
+      // ---------- muistutukset (Web Push, Edge Function 'muistutukset' + pg_cron 5 min) ----------
+      const VAPID = 'BA68UQVRpspbkFT750ee_NvkKciSw31FdqmBLSfEenBBI_x0-mTHTYo_capDKTIjXUTxRs89ckBdNOlna4s1NDc';
+      const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+      const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      function remindLabel(m) { m = Number(m); return m === 0 ? 'kun alkaa' : m === 1440 ? '1 pv ennen' : m >= 60 ? (m / 60) + ' h ennen' : m + ' min ennen'; }
+      const isIos = /iP(hone|ad|od)/.test(navigator.userAgent);
+      const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      async function pushStatus() {
+        const st = $('pushState');
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+          st.textContent = isIos && !standalone ? 'iPhonessa lisää ensin sivu Koti-valikkoon (Jaa → Lisää Koti-valikkoon) ja avaa se sieltä.' : 'Tämä selain ei tue ilmoituksia.';
+          $('pushOn').hidden = true; $('pushTest').hidden = true; return;
+        }
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = reg && (await reg.pushManager.getSubscription());
+        const on = !!sub && Notification.permission === 'granted';
+        st.textContent = Notification.permission === 'denied' ? 'Ilmoitukset on estetty selaimen asetuksista.' : on ? 'Käytössä tässä laitteessa ✓' : 'Ei käytössä tässä laitteessa.';
+        $('pushOn').hidden = on || Notification.permission === 'denied'; $('pushTest').hidden = !on;
+      }
+      $('pushOn').addEventListener('click', async () => {
+        try {
+          if ((await Notification.requestPermission()) !== 'granted') { pushStatus(); return; }
+          const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('sw.js'));
+          await navigator.serviceWorker.ready;
+          const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) }));
+          const { error } = await sb.rpc('kk_push_subscribe', { p_endpoint: sub.endpoint, p_p256dh: enc(sub.getKey('p256dh')), p_auth: enc(sub.getKey('auth')), p_device: navigator.userAgent.slice(0, 120) });
+          if (error) throw error;
+          toast('Muistutukset käytössä tässä laitteessa.');
+        } catch (e) { toast('Käyttöönotto epäonnistui: ' + (e.message || e)); }
+        pushStatus();
+      });
+      $('pushTest').addEventListener('click', async () => {
+        const { data, error } = await sb.functions.invoke('muistutukset', { body: { test: true } });
+        toast(error ? 'Testi epäonnistui.' : data && data.sent ? 'Testi-ilmoitus lähetetty.' : 'Laitetta ei löytynyt. Ota muistutukset uudelleen käyttöön.');
       });
       $('sLogout').addEventListener('click', async () => {
         $('setDlg').close();
@@ -903,7 +956,7 @@
       setInterval(() => { if (cloud.user && !document.hidden) refresh(false); }, 20000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user) refresh(false); });
       window.addEventListener('online', () => { if (cloud.dirty) flush(); else if (cloud.user) refresh(false); });
-      if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
       gateMode();
       load();
     </script>
