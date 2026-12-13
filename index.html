@@ -312,7 +312,7 @@
     <dialog id="rDlg"><div id="rBody" style="display:grid;gap:6px;padding:20px"></div></dialog>
 
     <dialog id="reDlg">
-      <form method="dialog" id="reForm">
+      <form method="dialog" id="reForm" novalidate>
         <h2 id="reTitle">Uusi resepti</h2>
         <div class="two" style="grid-template-columns:72px 1fr">
           <label class="field">Kuva<select id="reEmoji"></select></label>
@@ -324,7 +324,10 @@
         </div>
         <label class="field">Ainekset (yksi per rivi)<textarea id="reIng" rows="6" placeholder="500 g lohifilee&#10;800 g perunoita&#10;2 dl ruokakermaa&#10;1 nippu tilliä"></textarea></label>
         <label class="field">Valmistus (valinnainen)<textarea id="reSteps" rows="4" placeholder="1. Kuori perunat&#10;2. ..."></textarea></label>
-        <label class="field">Lähde tai linkki (valinnainen)<input type="text" id="reSource" maxlength="300" /></label>
+        <div class="field">Linkki reseptisivulle (valinnainen)
+          <div class="addrow" style="margin:0"><input type="url" id="reSource" maxlength="300" placeholder="https://…" inputmode="url" /><button type="button" class="btn" id="reFetch">🔗 Hae tiedot</button></div>
+          <small id="reFetchMsg" style="font-weight:400"></small>
+        </div>
         <p class="msg" id="reMsg" role="alert" style="color:var(--danger);margin:0"></p>
         <div class="actions"><button type="button" class="btn" id="reCancel">Peruuta</button><button type="submit" class="btn primary">Tallenna</button></div>
       </form>
@@ -456,6 +459,8 @@
         } catch {}
         await refresh(true);
         await importLocal();
+        const shared = sharedLink();
+        if (shared && cloud.household) { ui.space = 'perhe'; ui.view = 'meals'; ui.food = 'reseptit'; render(); importFromLink(shared); }
       }
       async function refresh(force) {
         if (cloud.saving || cloud.dirty) return;
@@ -916,9 +921,9 @@
       const FOLDERS = ['Arki', 'Viikonloppu', 'Lasten suosikit', 'Jälkiruoat', 'Juhlat'];
       const CATS = ['Hedelmät ja vihannekset', 'Leipä', 'Maito ja munat', 'Kala ja liha', 'Kuivatuotteet', 'Pakasteet', 'Juomat', 'Kodin tarvikkeet', 'Muut'];
       const CAT_WORDS = [
-        ['Kala ja liha', /lohi|kala|silakka|tonnikala|katkarap|jauheliha|liha|broiler|kana|kinkku|pekoni|makkara|nauta|sika|possu|filee/],
+        ['Kala ja liha', /\bloh|kala|silakka|tonnikala|katkarap|jauheliha|liha|broiler|kana|kinkku|pekoni|makkara|nauta|sika|possu|filee/],
         ['Maito ja munat', /maito|kerma|juusto|jogurt|rahka|voi\b|voita|kananmun|muna|smetana|creme|piimä|kermaviili|margariini/],
-        ['Hedelmät ja vihannekset', /peruna|sipuli|valkosipuli|porkkana|tomaat|kurkku|paprika|salaat|kaali|parsakaali|kukkakaali|sieni|tilli|persilja|basilika|sitruuna|omena|banaani|marja|appelsiini|avokado|inkivääri|chili|purjo|kesäkurpitsa|pinaatti|herne/],
+        ['Hedelmät ja vihannekset', /peruna|sipuli|valkosipuli|porkkana|tomaat|kurkku|paprika|salaat|kaali|parsakaali|kukkakaali|sien|tilli|persilja|basilika|sitruuna|omena|banaani|marja|appelsiini|avokado|inkivääri|chili|purjo|kesäkurpitsa|pinaatti|herne/],
         ['Leipä', /leipä|sämpylä|tortilla|pita|patonki|ruisleipä|tacokuor/],
         ['Pakasteet', /pakaste|jäätelö|mustikka|vadelma|herne-maissi/],
         ['Kuivatuotteet', /jauho|riisi|pasta|makaroni|spagetti|kaura|hiutale|sokeri|suola|pippuri|mauste|liemi|öljy|etikka|kookosmaito|tomaattimurska|papu|linssi|kaakao|hunaja|siirappi|leivinjauhe|sooda|curry/],
@@ -927,10 +932,14 @@
       const guessCat = (name) => { const n = name.toLowerCase(); const hit = CAT_WORDS.find(([, re]) => re.test(n)); return hit ? hit[0] : 'Muut'; };
       const UNITS = 'g|kg|dl|l|ml|cl|tl|rkl|kpl|pkt|prk|ps|nippu|rs|tlk|pss|annos|annosta|viipale|viipaletta|kourallinen|ripaus';
       function parseIng(line) {
-        const m = line.trim().match(new RegExp('^([\\d.,/½¼¾]+)?\\s*(' + UNITS + ')?\\.?\\s+(.+)$', 'i'));
+        line = line.replace(/(\d)\s+([½¼¾])/, '$1$2');   // "1 ½ dl" → "1½ dl"
+        const m = line.trim().match(new RegExp('^([\\d.,/½¼¾]+(?:\\s*[-–]\\s*[\\d.,]+)?)?\\s*(' + UNITS + ')?\\.?\\s+(.+)$', 'i'));
         const frac = (q) => q ? Number(q.replace('½', '.5').replace('¼', '.25').replace('¾', '.75').replace(',', '.').replace(/^(\d+)\/(\d+)$/, (x, a, b) => a / b)) || null : null;
         if (!m) return { qty: null, unit: '', name: line.trim() };
-        return { qty: frac(m[1]), unit: (m[2] || '').toLowerCase(), name: m[3].trim() };
+        let name = m[3].trim();
+        const par = name.match(/^(\([^)]*\))\s*(.+)$/);   // "(250 g) perunaa" → "perunaa (250 g)"
+        if (par) name = `${par[2]} ${par[1]}`;
+        return { qty: frac(m[1] && m[1].split(/[-–]/).pop().trim()), unit: (m[2] || '').toLowerCase(), name };
       }
       const fmtQ = (q, unit, f) => {
         if (q == null) return unit ? unit : '';
@@ -1008,7 +1017,8 @@
             list.map((r) => el('button', { type: 'button', class: 'rcard', onclick: () => openRecipe(r) },
               el('span', { class: 'remo' }, r.emoji || '🍽️'), el('b', {}, r.name),
               el('small', {}, [r.time ? `⏱ ${r.time} min` : '', r.servings ? `${r.servings} annosta` : '', r.folder].filter(Boolean).join(' · ')))),
-            el('button', { type: 'button', class: 'rcard add', onclick: () => openRecipeEdit(null) }, el('span', { class: 'remo' }, '＋'), el('b', {}, 'Uusi resepti'), el('small', {}, 'Ainekset rivi kerrallaan'))),
+            el('button', { type: 'button', class: 'rcard add', onclick: () => openRecipeEdit(null) }, el('span', { class: 'remo' }, '＋'), el('b', {}, 'Uusi resepti'), el('small', {}, 'Ainekset rivi kerrallaan')),
+            el('button', { type: 'button', class: 'rcard add', onclick: () => importFromLink('') }, el('span', { class: 'remo' }, '🔗'), el('b', {}, 'Tuo linkistä'), el('small', {}, 'Liitä reseptisivun osoite'))),
           !all.length ? el('p', { class: 'sub', style: 'margin-top:12px' }, 'Reseptikansio on tyhjä. Lisää ensimmäinen resepti: kirjoita ainekset rivi kerrallaan, esim. "500 g lohifilee". Ainekset siirtyvät kauppalistalle oikeisiin osastoihin.') : null);
       }
 
@@ -1023,6 +1033,7 @@
         const srcs = [...new Set(g.filter((x) => !x.done && x.from).flatMap((x) => x.from.split(', ')))];
         const row = (x) => checkRow(x.done, x.qty ? `${x.text} · ${x.qty}` : x.text, x.from ? `🍽 ${x.from}` : '', () => { x.done = !x.done; commit(); }, () => { sp().grocery = sp().grocery.filter((y) => y !== x); commit(); });
         return el('div', {},
+          el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-bottom:10px', onclick: shareList }, '📤 Jaa kauppalista viestillä'),
           el('section', { class: 'card' }, el('div', { class: 'addrow', style: 'margin-top:0' }, inp, el('button', { type: 'button', class: 'btn round primary', 'aria-label': 'Lisää', onclick: add }, '+')),
             srcs.length ? el('div', { class: 'chips', style: 'margin:10px 0 0' }, srcs.map((s0) => el('span', { class: 'chip' }, `🍽 ${s0}`))) : null),
           !cats.length && !done.length ? el('div', { class: 'card empty', style: 'margin-top:12px' }, 'Lista on tyhjä. Lisää tuotteita tai avaa resepti ja valitse "Lisää ainekset kauppalistalle".') : null,
@@ -1073,7 +1084,7 @@
         $('reSource').value = r?.source || '';
         $('reEmoji').replaceChildren(...EMOJIS.map((em) => el('option', { value: em, selected: (r?.emoji || '🍲') === em }, em)));
         $('reFolders').replaceChildren(...[...new Set([...FOLDERS, ...sp().recipes.map((x) => x.folder).filter(Boolean)])].map((f) => el('option', { value: f })));
-        $('reMsg').textContent = '';
+        $('reMsg').textContent = ''; $('reFetchMsg').textContent = '';
         $('reDlg').showModal();
       }
       $('reForm').addEventListener('submit', (e) => {
@@ -1089,6 +1100,72 @@
         toast(editingR ? 'Resepti tallennettu' : 'Resepti lisätty kansioon');
       });
       $('reCancel').addEventListener('click', () => $('reDlg').close());
+
+      // Reseptin tuonti linkistä (Edge Function 'resepti-tuonti': schema.org/Recipe sivulta)
+      function importFromLink(url) {
+        openRecipeEdit(null);
+        $('reSource').value = url || '';
+        if (url) fetchRecipe(); else { $('reFetchMsg').textContent = 'Liitä reseptisivun osoite ja paina Hae tiedot.'; setTimeout(() => $('reSource').focus(), 50); }
+      }
+      async function fetchRecipe() {
+        const url = $('reSource').value.trim(), msg = $('reFetchMsg');
+        if (!/^https?:\/\/\S+$/i.test(url)) { msg.textContent = 'Anna osoite muodossa https://…'; return; }
+        $('reFetch').disabled = true; msg.textContent = 'Haetaan reseptiä…';
+        let res;
+        try { res = await sb.functions.invoke('resepti-tuonti', { body: { url } }); } catch (e) { res = { error: e }; }
+        $('reFetch').disabled = false;
+        const d = res && res.data;
+        if (res.error || !d) {
+          let m = 'Haku epäonnistui. Tarkista linkki tai kirjoita ainekset itse.';
+          try { const j = await res.error.context.json(); if (j && j.error) m = j.error; } catch {}
+          msg.textContent = m; return;
+        }
+        if (!$('reName').value.trim() && d.name) $('reName').value = d.name;
+        if (!d.found) { msg.textContent = 'Sivulta ei löytynyt reseptitietoja. Kirjoita ainekset itse – linkki tallentuu reseptiin.'; return; }
+        $('reIng').value = (d.ingredients || []).join('\n');
+        if (d.steps && d.steps.length) $('reSteps').value = d.steps.map((x, i) => `${i + 1}. ${x}`).join('\n');
+        if (d.time) $('reTime').value = d.time;
+        if (d.servings) $('reServ').value = d.servings;
+        const c = (d.category + ' ' + d.name).toLowerCase();
+        if (/jälki|kakku|leivon|piirak|keks|jäätelö|dessert/.test(c)) $('reFolder').value = 'Jälkiruoat';
+        const em = /keitto/.test(c) ? '🍲' : /pasta|spagett|lasagne/.test(c) ? '🍝' : /taco|tortilla/.test(c) ? '🌮' : /curry/.test(c) ? '🍛' : /salaat/.test(c) ? '🥗' : /pizza/.test(c) ? '🍕' : /kala|lohi/.test(c) ? '🐟' : /kana|broiler/.test(c) ? '🍗' : /kakku|piirak|jälki/.test(c) ? '🍰' : /pannukak|lettu|ohukai/.test(c) ? '🥞' : null;
+        if (em) $('reEmoji').value = em;
+        msg.textContent = `Löytyi: ${(d.ingredients || []).length} ainesta${d.steps?.length ? `, ${d.steps.length} vaihetta` : ''}. Tarkista ja tallenna.`;
+      }
+      $('reFetch').addEventListener('click', fetchRecipe);
+      $('reSource').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fetchRecipe(); } });
+
+      // Jaettu linkki (Android: jaa selaimesta Kotikeskukseen, manifest share_target)
+      function sharedLink() {
+        try {
+          const q = new URLSearchParams(location.search);
+          const raw = [q.get('url'), q.get('text'), q.get('title')].filter(Boolean).join(' ');
+          const m = raw.match(/https?:\/\/\S+/);
+          if (q.has('url') || q.has('text')) history.replaceState(null, '', location.pathname);
+          return m ? m[0] : '';
+        } catch { return ''; }
+      }
+
+      // Kauppalistan jako viestillä (puhelimen jakovalikko, muuten leikepöytä)
+      async function shareList() {
+        const open = sp().grocery.filter((g) => !g.done);
+        if (!open.length) return toast('Kauppalista on tyhjä.');
+        const lines = [`🛒 Kauppalista ${parse(today()).getDate()}.${parse(today()).getMonth() + 1}.`];
+        CATS.forEach((c) => {
+          const items = open.filter((g) => (g.cat || 'Muut') === c);
+          if (!items.length) return;
+          lines.push('', c.toUpperCase());
+          items.forEach((g) => lines.push(`☐ ${g.text}${g.qty ? ` ${g.qty}` : ''}`));
+        });
+        const recs = [...new Set(open.filter((g) => g.from).flatMap((g) => g.from.split(', ')))];
+        if (recs.length) lines.push('', `Resepteihin: ${recs.join(', ')}`);
+        const text = lines.join('\n');
+        if (navigator.share) {
+          try { await navigator.share({ title: 'Kauppalista', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+        try { await navigator.clipboard.writeText(text); toast('Kauppalista kopioitu – liitä se viestiin.'); }
+        catch { toast('Jakaminen ei onnistunut tässä selaimessa.'); }
+      }
 
       // ---------- tapahtumalomake ----------
       $('fKind').replaceChildren(...KINDS.map(([v, n]) => el('option', { value: v }, n)));
