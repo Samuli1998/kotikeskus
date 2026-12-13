@@ -282,6 +282,65 @@
       .cookdots { display: flex; gap: 4px; }
       .cookdots i { height: 6px; flex: 1; border-radius: 3px; background: var(--line); }
       .cookdots i.on { background: var(--accent); }
+      /* --- Sovellustyyli: omat valitsimet, ruksit, kytkimet, alapaneelit --- */
+      input[type='text'], input[type='email'], input[type='password'], input[type='url'], input[type='number'], textarea {
+        border-radius: 14px; min-height: 46px; padding: 10px 14px; font-size: 16px; border: 1.5px solid var(--line); background: var(--bg); transition: border-color .15s, background .15s; }
+      input[type='text']:focus, input[type='email']:focus, input[type='password']:focus, input[type='url']:focus, input[type='number']:focus, textarea:focus { outline: none; border-color: var(--accent); background: var(--card); }
+      .field { font-size: 12px; letter-spacing: .02em; }
+      .btn, .chip, .cs-chip, .tile, .bt, .rcard, .mealbtn, .day, .pick-btn, .tabbar button, .seg button { transition: transform .12s ease, background .15s, color .15s, border-color .15s; -webkit-tap-highlight-color: transparent; }
+      .btn:active, .chip:active, .cs-chip:active, .tile:active, .bt:active, .rcard:active, .mealbtn:active, .day:active, .pick-btn:active { transform: scale(.96); }
+      .btn { min-height: 40px; }
+      /* valintasirut (korvaavat pudotusvalikot) */
+      .cs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+      .cs-chip { border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; min-height: 40px; }
+      .cs-chip[aria-checked='true'], .cs-chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+      .cs.emo .cs-chip { font-size: 22px; padding: 4px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; }
+      .cs.emo .cs-chip[aria-checked='true'] { background: var(--gold-soft); border-color: var(--gold); color: var(--ink); }
+      .addrow { flex-wrap: wrap; }
+      .addrow > .cs { order: 9; }
+      .form .row > .cs, .form .row > .stepper { flex: 1 1 100%; }
+      .cs[aria-label]:not(.field .cs):not(.pk-times)::before { content: attr(aria-label); flex-basis: 100%; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+      .form .row { flex-wrap: wrap; }
+      /* päivä- ja aikanapit */
+      .pick-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 14px; padding: 8px 14px; font-weight: 700; font-size: 15px; text-align: left; }
+      .pick-btn .ico { font-size: 18px; }
+      .pick-btn.empty { color: var(--muted); font-weight: 500; }
+      .pick-btn.time { width: auto; min-width: 110px; }
+      .pk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .pk-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+      .pk-grid .wd { font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; }
+      .pk-day { border: 0; background: none; color: var(--ink); border-radius: 12px; aspect-ratio: 1; font-weight: 700; font-size: 15px; }
+      .pk-day.out { visibility: hidden; }
+      .pk-day.today { box-shadow: inset 0 0 0 2px var(--accent); }
+      .pk-day[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+      .pk-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+      .pk-times { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+      .pk-times .cs-chip { padding: 8px 0; text-align: center; }
+      /* numerosäädin */
+      .stepper { display: flex; align-items: center; gap: 6px; }
+      .field .stepper input, .stepper input { flex: 0 0 72px; width: 72px; text-align: center; font-weight: 800; -moz-appearance: textfield; padding: 8px 4px; }
+      .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      /* pyöreät ruksit listoissa, kytkimet asetuksissa */
+      input[type='checkbox'] { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0; border-radius: 50%; border: 2px solid var(--muted); background: var(--card); display: inline-grid; place-items: center; flex: none; cursor: pointer; transition: background .15s, border-color .15s, transform .12s; }
+      input[type='checkbox']:active { transform: scale(.9); }
+      input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+      input[type='checkbox']:checked::after { content: ''; width: 6px; height: 12px; border: solid var(--on-accent); border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
+      .check input[type='checkbox'] { width: 26px; height: 26px; }
+      .cb { gap: 12px; font-size: 14px; padding: 4px 0; }
+      .cb input[type='checkbox'] { width: 48px; height: 28px; border-radius: 999px; border: 0; background: var(--line); position: relative; display: block; }
+      .cb input[type='checkbox']::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: left .18s; border: 0; transform: none; }
+      .cb input[type='checkbox']:checked { background: var(--accent); }
+      .cb input[type='checkbox']:checked::after { left: 23px; width: 22px; height: 22px; border: 0; transform: none; }
+      /* ikkunat: puhelimessa alhaalta nouseva paneeli */
+      dialog:not(.cook)[open] { animation: c-pop-in .2s ease-out; }
+      @keyframes c-pop-in { from { transform: translateY(12px); opacity: 0; } }
+      @media (max-width: 640px) {
+        dialog:not(.cook) { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 26px 26px 0 0; max-height: 90dvh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+        dialog:not(.cook)::before { content: ''; display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 10px auto 0; }
+        dialog:not(.cook)[open] { animation: c-sheet .26s cubic-bezier(.2,.9,.3,1); }
+        @keyframes c-sheet { from { transform: translateY(60px); opacity: .4; } }
+      }
+      @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .btn:active, .chip:active, .cs-chip:active, .tile:active, .bt:active, .rcard:active { transform: none; } }
     </style>
   </head>
   <body>
@@ -346,18 +405,19 @@
 
     <dialog id="rDlg"><div id="rBody" style="display:grid;gap:6px;padding:20px"></div></dialog>
     <dialog id="xDlg"><div id="xBody" style="display:grid;gap:10px;padding:20px"></div></dialog>
+    <dialog id="pkDlg" aria-label="Valitse"><div id="pkBody" style="display:grid;gap:12px;padding:20px"></div></dialog>
     <dialog id="cookDlg" class="cook" aria-label="Kokkaustila"><div id="cookBody" class="cookwrap"></div></dialog>
 
     <dialog id="reDlg">
       <form method="dialog" id="reForm" novalidate>
         <h2 id="reTitle">Uusi resepti</h2>
-        <div class="two" style="grid-template-columns:72px 1fr">
-          <label class="field">Kuva<select id="reEmoji"></select></label>
+        <div style="display:grid;gap:12px">
+          <label class="field">Kuvake<select id="reEmoji"></select></label>
           <label class="field">Nimi<input type="text" id="reName" maxlength="80" placeholder="esim. Lohikeitto" /></label>
         </div>
         <div class="two">
-          <label class="field">Kansio<input type="text" id="reFolder" list="reFolders" maxlength="40" /><datalist id="reFolders"></datalist></label>
-          <div class="two"><label class="field">Min<input type="number" id="reTime" min="0" max="600" /></label><label class="field">Annoksia<input type="number" id="reServ" min="1" max="50" /></label></div>
+          <div class="field">Kansio<div class="cs" id="reFolderChips"></div><input type="text" id="reFolder" maxlength="40" placeholder="tai uusi kansio" aria-label="Kansio" /></div>
+          <div class="two"><label class="field">Aika (min)<input type="number" id="reTime" min="0" max="600" /></label><label class="field">Annoksia<input type="number" id="reServ" min="1" max="50" /></label></div>
         </div>
         <div class="field">Kuva (valinnainen)
           <img id="reImgPrev" class="imgprev" alt="" hidden />
@@ -952,7 +1012,7 @@
       function bringCard(d) {
         const items = sp().bring.filter((b) => b.date === d);
         const inp = el('input', { type: 'text', maxlength: 80, placeholder: 'Mitä pitää muistaa ottaa mukaan?' });
-        const who = el('select', {}, el('option', { value: '' }, 'Kuka'), sp().people.map((p) => el('option', { value: p }, p)));
+        const who = el('select', { 'aria-label': 'Kenelle' }, el('option', { value: '' }, 'Kaikki'), sp().people.map((p) => el('option', { value: p }, p)));
         const add = () => { if (!inp.value.trim()) return; sp().bring.push({ id: uid(), text: inp.value.trim(), who: who.value, date: d, done: false }); commit(); };
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
         return el('section', { class: 'card' },
@@ -1101,7 +1161,7 @@
           el('p', { class: 'sub' }, ui.jobEdit ? 'Muokkaustila: poista töitä punaisesta ×-napista.' : 'Napauta kuvaa, kun työ on tehty. Tähdet kertyvät, ja työt nollautuvat joka aamu.'),
           !people.length ? el('div', { class: 'card empty' }, 'Lisää ensin perheenjäsenet Asetuksista.')
             : withJobs.length ? el('div', { class: 'kids' }, cards) : el('div', { class: 'card empty' }, 'Ei vielä kotitöitä. Lisää ensimmäinen alta.'),
-          sp().jobs.length ? el('div', { style: 'margin-top:12px' }, el('button', { type: 'button', class: `btn${ui.jobEdit ? ' primary' : ''}`, onclick: () => { ui.jobEdit = !ui.jobEdit; render(); } }, ui.jobEdit ? 'Valmis' : '✏️ Muokkaa töitä')) : null,
+          sp().jobs.length || ui.jobEdit ? el('div', { style: 'margin-top:12px' }, el('button', { type: 'button', class: `btn${ui.jobEdit ? ' primary' : ''}`, onclick: () => { ui.jobEdit = !ui.jobEdit; render(); } }, ui.jobEdit ? 'Valmis' : '✏️ Muokkaa töitä')) : null,
           el('div', { class: 'grid2', style: 'margin-top:16px' },
             people.length ? el('section', { class: 'card' }, el('h2', {}, 'Lisää työ'),
               el('div', { class: 'form' }, title, el('div', { class: 'row' }, who, stars), el('button', { type: 'button', class: 'btn primary', onclick: add }, 'Lisää työ'))) : null,
@@ -1126,7 +1186,7 @@
             el('span', { class: 'txt' }, el('b', {}, r.title), el('div', { class: 'meta' }, `${r.cost} ⭐`)),
             el('button', { type: 'button', class: 'x', 'aria-label': `Poista ${r.title}`, onclick: () => { sp().rewards = sp().rewards.filter((x) => x !== r); commit(); } }, '×')))
             : el('div', { class: 'empty' }, 'Ei vielä palkintoja.'),
-          el('div', { class: 'form' }, name, el('div', { class: 'row' }, em, cost), el('button', { type: 'button', class: 'btn primary', onclick: add }, 'Lisää palkinto')));
+          el('div', { class: 'form' }, name, em, el('label', { class: 'field' }, 'Hinta tähtinä', cost), el('button', { type: 'button', class: 'btn primary', onclick: add }, 'Lisää palkinto')));
       }
       function redeem(p, r) {
         const have = sp().stars[p] || 0;
@@ -1519,7 +1579,15 @@
         $('reSteps').value = r?.steps || '';
         $('reSource').value = r?.source || '';
         $('reEmoji').replaceChildren(...EMOJIS.map((em) => el('option', { value: em, selected: (r?.emoji || '🍲') === em }, em)));
-        $('reFolders').replaceChildren(...[...new Set([...FOLDERS, ...sp().recipes.map((x) => x.folder).filter(Boolean)])].map((f) => el('option', { value: f })));
+        const known = [...new Set([...FOLDERS, ...sp().recipes.map((x) => x.folder).filter(Boolean)])];
+        let typing = false;
+        const drawFolders = () => {
+          const v = $('reFolder').value.trim();
+          $('reFolder').hidden = !typing && known.includes(v);
+          $('reFolderChips').replaceChildren(...known.map((f) => el('button', { type: 'button', class: 'cs-chip', role: 'radio', 'aria-checked': String(v === f), onclick: () => { typing = false; $('reFolder').value = f; drawFolders(); } }, f)),
+            el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!$('reFolder').hidden), onclick: () => { typing = true; $('reFolder').value = ''; drawFolders(); $('reFolder').focus(); } }, '+ Uusi kansio'));
+        };
+        drawFolders(); $('reFolder').oninput = () => { typing = true; drawFolders(); };
         $('reMsg').textContent = ''; $('reFetchMsg').textContent = '';
         editImg = undefined; $('reImg').value = '';
         const im = r ? recImg(r) : '';
@@ -1630,7 +1698,7 @@
       $('fKind').replaceChildren(...KINDS.map(([v, n]) => el('option', { value: v }, n)));
       let editing = null, editingSpace = null, chosen = new Set();
       function drawChosen() {
-        $('fPeople').replaceChildren(...state.spaces.perhe.people.map((p) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(chosen.has(p)), onclick: () => { chosen.has(p) ? chosen.delete(p) : chosen.add(p); drawChosen(); } }, p)));
+        $('fPeople').replaceChildren(...state.spaces.perhe.people.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(chosen.has(p)), onclick: () => { chosen.has(p) ? chosen.delete(p) : chosen.add(p); drawChosen(); } }, p)));
       }
       function openEvent(e, date) {
         editing = e; editingSpace = e?._space || ui.space;
@@ -1735,6 +1803,113 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user) refresh(false); });
       window.addEventListener('online', () => { if (cloud.dirty) flush(); else if (cloud.user) refresh(false); });
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+      // ---------- Sovellustyyliset valitsimet ----------
+      // Kaikki pudotusvalikot, päivä- ja aikakentät sekä numerokentät korvataan napautettavilla osilla.
+      // Alkuperäinen kenttä jää piiloon arvon säilyttäjäksi, joten muu koodi lukee ja asettaa .value kuten ennen.
+      const FI_MONTHS = ['tammikuu', 'helmikuu', 'maaliskuu', 'huhtikuu', 'toukokuu', 'kesäkuu', 'heinäkuu', 'elokuu', 'syyskuu', 'lokakuu', 'marraskuu', 'joulukuu'];
+      const nativeValue = (n) => Object.getOwnPropertyDescriptor(Object.getPrototypeOf(n), 'value');
+      function watchValue(n) {   // .value = … päivittää myös näkyvän osan
+        const d = nativeValue(n);
+        Object.defineProperty(n, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); if (this._kkSync) this._kkSync(); } });
+      }
+      const fireChange = (n) => { n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); };
+      const labelOf = (n) => n.getAttribute('aria-label') || (n.closest('label') ? n.closest('label').firstChild.textContent.trim() : '');
+      function enhanceSelect(sel) {
+        const box = el('div', { class: 'cs', role: 'radiogroup', 'aria-label': labelOf(sel) });
+        sel.style.display = 'none'; sel.after(box);
+        sel._kkSync = () => {
+          const opts = [...sel.options];
+          box.classList.toggle('emo', opts.length > 6 && opts.every((o) => [...o.textContent.trim()].length <= 2));
+          box.replaceChildren(...opts.map((o) => el('button', { type: 'button', class: 'cs-chip', role: 'radio', 'aria-checked': String(o.value === sel.value), 'aria-label': o.textContent,
+            onclick: () => { nativeValue(sel).set.call(sel, o.value); sel._kkSync(); fireChange(sel); } }, o.textContent)));
+        };
+        watchValue(sel); sel._kkSync();
+      }
+      const fmtDate = (v) => { const d = parse(v); return `${['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'][d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ''}`; };
+      function enhanceDate(inp) {
+        const btn = el('button', { type: 'button', class: 'pick-btn', 'aria-label': labelOf(inp) || 'Päivä', onclick: () => openDatePicker(inp) });
+        inp.style.display = 'none'; inp.after(btn);
+        inp._kkSync = () => {
+          const v = inp.value, t = today();
+          btn.classList.toggle('empty', !v);
+          btn.replaceChildren(el('span', { class: 'ico', 'aria-hidden': 'true' }, '📅'), v ? (v === t ? `Tänään · ${fmtDate(v)}` : v === addDays(t, 1) ? `Huomenna · ${fmtDate(v)}` : fmtDate(v)) : 'Valitse päivä');
+        };
+        watchValue(inp); inp._kkSync();
+      }
+      function enhanceTime(inp) {
+        const btn = el('button', { type: 'button', class: 'pick-btn time', 'aria-label': labelOf(inp) || 'Kellonaika', onclick: () => openTimePicker(inp) });
+        inp.style.display = 'none'; inp.after(btn);
+        inp._kkSync = () => { btn.classList.toggle('empty', !inp.value); btn.replaceChildren(el('span', { class: 'ico', 'aria-hidden': 'true' }, '🕒'), inp.value || 'Aika'); };
+        watchValue(inp); inp._kkSync();
+      }
+      function enhanceNumber(inp) {
+        const step = (k) => { const min = inp.min === '' ? -Infinity : Number(inp.min), max = inp.max === '' ? Infinity : Number(inp.max);
+          const v = Math.min(max, Math.max(min, (Number(inp.value) || 0) + k)); nativeValue(inp).set.call(inp, String(v)); fireChange(inp); };
+        const wrap = el('span', { class: 'stepper' });
+        inp.before(wrap);
+        wrap.append(el('button', { type: 'button', class: 'btn round', 'aria-label': 'Vähemmän', onclick: () => step(-1) }, '−'), inp, el('button', { type: 'button', class: 'btn round', 'aria-label': 'Enemmän', onclick: () => step(1) }, '+'));
+        inp.inputMode = 'numeric'; inp._kkSync = () => {};
+      }
+      function enhance(root) {
+        if (!root.querySelectorAll) return;
+        const list = [...(root.matches && root.matches('select, input') ? [root] : []), ...root.querySelectorAll('select, input[type=date], input[type=time], input[type=number]')];
+        list.forEach((n) => {
+          if (n.dataset.kk || n.closest('.gate')) return;
+          n.dataset.kk = '1';
+          if (n.tagName === 'SELECT') enhanceSelect(n);
+          else if (n.type === 'date') enhanceDate(n);
+          else if (n.type === 'time') enhanceTime(n);
+          else if (n.type === 'number') enhanceNumber(n);
+        });
+      }
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && enhance(n)))).observe(document.body, { childList: true, subtree: true });
+      // Ikkunan avautuessa päivitä näkyvät osat (vaihtoehdot voivat muuttua ennen avaamista)
+      const _showModal = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function () { enhance(this); this.querySelectorAll('[data-kk]').forEach((n) => n._kkSync && n._kkSync()); return _showModal.call(this); };
+      // Paneelin taustan napautus sulkee katseluikkunat
+      ['rDlg', 'xDlg', 'pkDlg'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).close(); }));
+
+      function openDatePicker(inp) {
+        const t = today();
+        let month = (inp.value || t).slice(0, 7);
+        const set = (v) => { nativeValue(inp).set.call(inp, v); inp._kkSync(); fireChange(inp); $('pkDlg').close(); };
+        const draw = () => {
+          const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+          const lead = (first.getDay() + 6) % 7, cells = [];
+          for (let i = 0; i < lead; i++) cells.push(el('span', { class: 'pk-day out' }));
+          for (let d = 1; d <= days; d++) {
+            const v = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            cells.push(el('button', { type: 'button', class: `pk-day${v === t ? ' today' : ''}`, 'aria-pressed': String(v === inp.value), 'aria-label': fmtDate(v), onclick: () => set(v) }, String(d)));
+          }
+          const shift = (k) => { const d = new Date(y, m - 1 + k, 1); month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; draw(); };
+          fill($('pkBody'), el('div', { class: 'pk-head' }, el('h2', {}, labelOf(inp) || 'Valitse päivä'), el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Sulje')),
+            el('div', { class: 'pk-quick' },
+              el('button', { type: 'button', class: 'cs-chip', onclick: () => set(t) }, 'Tänään'),
+              el('button', { type: 'button', class: 'cs-chip', onclick: () => set(addDays(t, 1)) }, 'Huomenna'),
+              el('button', { type: 'button', class: 'cs-chip', onclick: () => set(addDays(t, 7)) }, 'Viikon päästä'),
+              !inp.required && inp.value ? el('button', { type: 'button', class: 'cs-chip', onclick: () => set('') }, 'Ei päivää') : null),
+            el('div', { class: 'pk-head' }, el('button', { type: 'button', class: 'btn round', 'aria-label': 'Edellinen kuukausi', onclick: () => shift(-1) }, '‹'),
+              el('b', { style: 'font-size:17px' }, `${cap(FI_MONTHS[m - 1])} ${y}`), el('button', { type: 'button', class: 'btn round', 'aria-label': 'Seuraava kuukausi', onclick: () => shift(1) }, '›')),
+            el('div', { class: 'pk-grid' }, WD.map((w) => el('span', { class: 'wd' }, w)), cells));
+        };
+        draw(); $('pkDlg').showModal();
+      }
+      function openTimePicker(inp) {
+        let [h, mi] = (inp.value || '').split(':');
+        const commitT = (close) => { if (h == null || h === '') return; nativeValue(inp).set.call(inp, `${h}:${mi || '00'}`); inp._kkSync(); fireChange(inp); if (close) $('pkDlg').close(); else draw(); };
+        const draw = () => {
+          const hours = Array.from({ length: 18 }, (x, i) => String(i + 6).padStart(2, '0')).concat(['00', '01', '02', '03', '04', '05']);
+          fill($('pkBody'), el('div', { class: 'pk-head' }, el('h2', {}, `${labelOf(inp) || 'Kellonaika'}${h ? ` · ${h}:${mi || '00'}` : ''}`), el('button', { type: 'button', class: 'btn primary', onclick: () => $('pkDlg').close() }, 'Valmis')),
+            el('div', { class: 'kicker' }, 'Tunti'),
+            el('div', { class: 'pk-times' }, hours.map((x) => el('button', { type: 'button', class: 'cs-chip', 'aria-checked': String(x === h), onclick: () => { h = x; commitT(false); } }, x))),
+            el('div', { class: 'kicker' }, 'Minuutit'),
+            el('div', { class: 'pk-times' }, ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map((x) => el('button', { type: 'button', class: 'cs-chip', 'aria-checked': String(x === (mi || (h ? '00' : ''))), onclick: () => { mi = x; if (!h) h = '08'; commitT(true); } }, `:${x}`))),
+            !inp.required && inp.value ? el('button', { type: 'button', class: 'linkbtn', onclick: () => { nativeValue(inp).set.call(inp, ''); inp._kkSync(); fireChange(inp); $('pkDlg').close(); } }, 'Tyhjennä aika') : null);
+        };
+        draw(); $('pkDlg').showModal();
+      }
+      enhance(document.body);
       gateMode();
       load();
     </script>
