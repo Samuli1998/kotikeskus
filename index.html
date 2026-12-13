@@ -180,7 +180,18 @@
       .day[aria-current='true'] .wd, .day[aria-current='true'] .dn { color: var(--bg); }
       .tile.done { border-color: var(--gold); background: var(--gold-soft); }
       .startotal { background: var(--gold-soft); color: #1d1b19; }
-      .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+      .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+      .bento > * { grid-column: span 2; min-width: 0; }
+      .bento .bt.bt-small { grid-column: span 1; aspect-ratio: 1; min-height: 0; padding: 8px; display: grid; place-items: center; align-content: center; gap: 2px; }
+      .bt-small .kicker, .bt-small small, .bt-small b, .bt-small .bt-txt { display: none; }
+      .bt-small .bt-top { justify-content: center; }
+      .bt-small .bt-top svg.ln, .bt-small .bt-ic svg.ln { width: 26px; height: 26px; }
+      .bt-small .bt-ic { width: auto; height: auto; background: none; }
+      .bt-small .bt-body { align-self: auto; text-align: center; }
+      .bt-small .big { font-size: 15px; letter-spacing: -.02em; white-space: nowrap; }
+      .bt-small .bt-edit { top: 4px; right: 4px; }
+      .bt-small .bt-edit button { width: 26px; height: 26px; font-size: 13px; }
+      .bento.editing .bt-small .bt-top svg.ln { visibility: visible; opacity: .35; }
       .bt { border: 0; border-radius: 24px; padding: 14px; min-height: 128px; display: grid; gap: 4px; align-content: start; text-align: left; color: #1d1b19; }
       .bt .kicker { color: inherit; opacity: .9; font-size: 11.5px; }
       .bt b { font: 800 19px/1.15 var(--sans); }
@@ -192,7 +203,7 @@
       .bt-red { background: var(--t-red); color: #1d1b19; }
       .bt-pink { background: var(--t-pink); color: #1d1b19; }
       .bt-green { background: var(--t-green); color: #1d1b19; }
-      @media (min-width: 901px) { .bento { grid-template-columns: repeat(4, 1fr); } }
+      @media (min-width: 901px) { .bento { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
       dialog { border: 0; border-radius: 18px; padding: 0; background: var(--card); color: var(--ink); width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 60px #0005; }
       dialog::backdrop { background: #0006; }
       dialog form { display: grid; gap: 12px; padding: 20px; }
@@ -580,7 +591,7 @@
       .linkbtn, .more-btn { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 4px; }
       .day.today .dn, .col h3.today, .meal b.today { color: var(--accent-ink); }
       .mcat .ic, .mrow .ic { color: var(--ink); }
-      @media (min-width: 901px) { .bento { grid-template-columns: repeat(4, 1fr); } }
+      @media (min-width: 901px) { .bento { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 
       .bt-txt { display: grid; gap: 2px; }
       @media (max-width: 900px) { .card.empty-day { display: none; } }   /* tyhjä päivä näkyy jo sinisessä palkissa; +-nappi lisää */
@@ -1461,7 +1472,7 @@
         if (ui.view === 'today' || ui.view === 'calendar') return openEvent(null, ui.view === 'calendar' ? ui.selected : today());
         if (ui.view === 'money') return openExpense();
         if (ui.view === 'jobs') return openJob();
-        if (ui.view === 'home') return ui.home === 'siivous' ? openChore(null) : openCare(null, ui.home === 'koira' ? 'dog' : 'home');
+        if (ui.view === 'home') { const pt = petFromTab(ui.home); return ui.home === 'siivous' ? openChore(null) : pt ? openCare(null, 'dog', pt) : openCare(null, 'home'); }
         if (ui.view === 'routines') return viewRoutines.openAdd && viewRoutines.openAdd();
         if (ui.view === 'todos') return focusField('#main input[placeholder="Uusi tehtävä"]');
         if (ui.view === 'meals') {
@@ -1577,6 +1588,12 @@
         $('xDlg').showModal();
       }
       const openNavSort = () => openSortSheet('Alapalkki', 'nav-' + ui.space, NAV[ui.space], ['today'], 'Vedä ☰-kahvasta järjestykseen. Neljä ensimmäistä näkyvät alapalkissa, loput Lisää-valikossa. Rasti pois siirtää Lisää-valikkoon.');
+      function openTileSize(a, sizes, id, label) {
+        const opts = [['small', 'Pieni neliö', 'Vain kuvake ja luku'], ['normal', 'Normaali', 'Puoli riviä'], ['wide', 'Leveä', 'Koko rivi']];
+        fill($('xBody'), el('h2', {}, label), el('div', { class: 'kicker' }, 'Laatan koko'), el('div', { style: 'display:grid;gap:8px' }, opts.map(([v, n, d]) => el('button', { type: 'button', class: 'mealbtn', 'aria-pressed': String((sizes[id] || 'normal') === v), onclick: () => { a.L.size = { ...sizes, [id]: v }; delete a.L.wide; saveLayout(); $('xDlg').close(); render(); } }, n, el('small', {}, d)))),
+          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta')));
+        $('xDlg').showModal();
+      }
       function openAddTile(a, byId) {
         if (!a.hidden.length) return toast('Kaikki laatat ovat jo näkyvissä.');
         fill($('xBody'), el('h2', {}, 'Lisää laatta'), el('div', { style: 'display:grid;gap:8px' }, a.hidden.map((id) => el('button', { type: 'button', class: 'mealbtn', onclick: () => { a.L.order = [...a.shown, id, ...a.hidden.filter((x) => x !== id)]; a.L.hidden = a.hidden.filter((x) => x !== id); saveLayout(); $('xDlg').close(); render(); } }, byId[id][1]))),
@@ -1609,13 +1626,13 @@
         let defHidden = [];
         if (space === 'perhe') {
           const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d], open = toBuy().length;
-          const dog = sp().dog, dd = sp().dogDone || {}, tasks = dog ? dog.tasks : [];
-          const doneN = tasks.filter((t) => dd[`${d}|${t.id}`]).length, nextTask = tasks.find((t) => !dd[`${d}|${t.id}`]);
+          const dd = sp().dogDone || {};
           if (modOn('ruoka')) cat.push(
             ['ruoka', 'Ruokana', () => tile('bt-yellow', 'Ruokana', 'fork', r || meal ? el('b', {}, r ? r.name : meal) : el('b', {}, '+ Valitse ruoka'), () => r ? openRecipe(r) : r || meal ? go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() : pickMeal(d))],
             ['kauppa', 'Kauppalista', () => tile('bt-red', 'Kauppalista', 'cart', open ? [el('span', { class: 'big' }, String(open)), ' ', el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')] : el('b', {}, 'Kaikki ostettu ✓'), go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }))]);
-          if (modOn('koira')) cat.push(['lemmikki', dog ? dog.name : 'Lemmikki', () => tile('bt-green', dog ? dog.name : 'Lemmikki', 'paw', tasks.length ? [el('span', { class: 'big' }, `${doneN}/${tasks.length}`), ' ',
-            el('small', {}, nextTask ? `${nextTask.title.toLowerCase()}${nextTask.time ? ' ' + nextTask.time : ''}` : 'kaikki tehty')] : el('b', {}, 'Aloita Kodista'), go(() => { ui.view = 'home'; ui.home = 'koira'; }))]);
+          if (modOn('koira')) pets().forEach((pt, i) => { const tasks = pt.tasks || [], doneN = tasks.filter((t) => dd[petDoneKey(pt, d, t)]).length, nextTask = tasks.find((t) => !dd[petDoneKey(pt, d, t)]);
+            cat.push([i === 0 ? 'lemmikki' : 'lemmikki:' + pt.id, pt.name, () => tile(i % 2 ? 'bt-yellow' : 'bt-green', pt.name, 'paw', tasks.length ? [el('span', { class: 'big' }, `${doneN}/${tasks.length}`), ' ',
+              el('small', {}, nextTask ? `${nextTask.title.toLowerCase()}${nextTask.time ? ' ' + nextTask.time : ''}` : 'kaikki tehty')] : el('b', {}, 'Aloita Kodista'), go(() => { ui.view = 'home'; ui.home = petTab(pt); }))]); });
           cat.push(['rutiinit', 'Rutiinit', () => rutTile('bt-green', () => { ui.view = 'home'; ui.home = 'rutiinit'; })]);
           if (modOn('talous')) cat.push(['budjetti', 'Budjetti', () => budTile('Budjetti')],
             ['laskut', 'Laskut', () => { const t = today(), bills = (sp().bills || []).filter((b) => b.due && b.due <= addDays(t, 7)); return tile('bt-yellow', 'Laskut', 'money', bills.length ? [el('span', { class: 'big' }, String(bills.length)), ' ', el('small', {}, bills.some((b) => b.due < t) ? 'erääntynyt' : 'tällä viikolla')] : el('b', {}, 'Ei eräpäiviä viikkoon'), go(() => { ui.view = 'money'; ui.money = 'laskut'; })); }]);
@@ -1631,11 +1648,14 @@
           if (modOn('talous')) cat.push(['budjetti', 'Oma budjetti', () => budTile('Oma budjetti')]);
         }
         const a = arrange(key, cat, defHidden), byId = Object.fromEntries(cat.map((x) => [x[0], x]));
-        const wide = new Set(a.L.wide || ['next']);
+        // Koko: small (neliö, vain kuvake ja luku) | normal | wide (koko rivi). Vanha wide-lista muunnetaan.
+        const sizes = a.L.size || Object.fromEntries((a.L.wide || ['next']).map((x) => [x, 'wide']));
+        const sizeOf = (id) => sizes[id] || 'normal';
         const tiles = a.shown.map((id) => {
-          const t = byId[id][2](); t.dataset.id = id; t.classList.toggle('bt-wide', wide.has(id));
+          const t = byId[id][2](); t.dataset.id = id; t.classList.toggle('bt-wide', sizeOf(id) === 'wide'); t.classList.toggle('bt-small', sizeOf(id) === 'small');
+          if (sizeOf(id) === 'small') { t.setAttribute('aria-label', byId[id][1]); t.querySelectorAll('.kicker, small, b, .bt-txt').forEach((n) => n.remove()); }
           if (editing) t.append(el('span', { class: 'bt-edit' },
-            el('button', { type: 'button', 'aria-label': wide.has(id) ? 'Kavenna' : 'Levennä', onclick: () => { wide.has(id) ? wide.delete(id) : wide.add(id); a.L.wide = [...wide]; saveLayout(); render(); } }, wide.has(id) ? '⤡' : '⤢'),
+            el('button', { type: 'button', 'aria-label': `Koko: ${byId[id][1]}`, onclick: () => openTileSize(a, sizes, id, byId[id][1]) }, { small: '▪', normal: '◼', wide: '▬' }[sizeOf(id)]),
             el('button', { type: 'button', 'aria-label': `Piilota ${byId[id][1]}`, onclick: () => { a.L.order = a.all; a.L.hidden = [...a.hidden, id]; saveLayout(); render(); } }, '×')));
           return t;
         });
@@ -1648,7 +1668,7 @@
             el('button', { type: 'button', class: 'btn', onclick: openNavSort }, 'Alapalkki'),
             el('button', { type: 'button', class: 'btn', onclick: () => { delete layout[key]; saveLayout(); render(); } }, 'Oletukset'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => { ui.edit = false; render(); } }, 'Valmis')),
-          el('small', {}, 'Vedä laattoja järjestykseen. × piilottaa, ⤢ leventää koko riville.')), grid);
+          el('small', {}, 'Vedä laattoja järjestykseen. × piilottaa. Kokonappi: pieni neliö, normaali tai koko rivi.')), grid);
       }
 
       function agenda(d, max) {
@@ -2283,12 +2303,23 @@
       const PET_TASKS = { koira: [['aamuruoka', 'Aamuruoka', '07:00'], ['aamulenkki', 'Aamulenkki', '07:30'], ['iltaruoka', 'Iltaruoka', '17:00'], ['iltalenkki', 'Iltalenkki', '19:00']],
         kissa: [['aamuruoka', 'Aamuruoka', '07:00'], ['hiekka', 'Hiekkalaatikko', ''], ['iltaruoka', 'Iltaruoka', '17:00']], muu: [['ruoka', 'Ruokinta', '08:00'], ['hoito', 'Hoito', '']] };
       const petTasks = (kind) => (PET_TASKS[kind] || PET_TASKS.muu).map(([id, title, time]) => ({ id, title, time }));
-      const petKind = () => PET_KINDS.find(([k]) => k === (P().dog && P().dog.kind)) || PET_KINDS[0];
-      const petGen = () => petKind()[2];
+      // Lemmikit: h.pets-lista; ensimmäinen on vanha h.dog (kuittausavaimet ja hoitotehtävät ilman pet-kenttää kuuluvat sille)
+      function pets() {
+        const h = P();
+        if (!h.pets) { const d = h.dog || { name: 'Koira', kind: 'koira', tasks: petTasks('koira'), food: { lasts: 30, bought: '' } }; h.pets = [{ id: 'p1', ...d }]; save(); }
+        return h.pets;
+      }
+      const petById = (id) => pets().find((x) => x.id === id) || pets()[0];
+      const petTab = (pet) => (pets()[0] === pet ? 'koira' : 'pet:' + pet.id);
+      const petFromTab = (tab) => (tab === 'koira' ? pets()[0] : tab && tab.startsWith('pet:') ? pets().find((x) => x.id === tab.slice(4)) : null);
+      const petDoneKey = (pet, d, t) => (pets()[0] === pet ? `${d}|${t.id}` : `${d}|${pet.id}|${t.id}`);
+      const petCare = (pet) => (P().care || []).filter((c) => c.group === 'dog' && (pets()[0] === pet ? !c.pet || c.pet === pet.id : c.pet === pet.id));
+      const petKind = (pet = pets()[0]) => PET_KINDS.find(([k]) => k === (pet && pet.kind)) || PET_KINDS[0];
+      const petGen = (pet) => petKind(pet)[2];
       const CARE_EMOJI = ['💊', '💉', '🩺', '✂️', '🛁', '🌀', '🔥', '❄️', '🧹', '🪟', '🚗', '🌿', '💧', '🔧', '🧺', '🗑️'];
       function ensureHome() {
         const h = P();
-        if (!h.dog) { h.dog = { name: 'Koira', kind: 'koira', tasks: petTasks('koira'), food: { lasts: 30, bought: '' } }; save(); }
+        pets();
         if (!h.homeSeeded) {
           const t = today();
           (h.care ||= []).push(...[['dog', 'Matolääke', '💊', 90], ['dog', 'Rokotus', '💉', 365], ['home', 'Liesituulettimen suodatin', '🌀', 90], ['home', 'Palovaroittimien testaus', '🔥', 30], ['home', 'Ilmalämpöpumpun pesu', '❄️', 182]]
@@ -2300,13 +2331,13 @@
         const n = Math.round((parse(d) - parse(today())) / 864e5);
         return n < 0 ? `Myöhässä ${-n} pv` : n === 0 ? 'Tänään' : n === 1 ? 'Huomenna' : n <= 14 ? `${n} päivän päästä` : `${parse(d).getDate()}.${parse(d).getMonth() + 1}.${parse(d).getFullYear() !== new Date().getFullYear() ? parse(d).getFullYear() : ''}`;
       }
-      function careCard(group, title) {
-        const list = (P().care || []).filter((c) => c.group === group).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+      function careCard(group, title, pet) {
+        const list = (pet ? petCare(pet) : (P().care || []).filter((c) => c.group === group)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
         return el('section', { class: 'card', style: 'margin-bottom:10px' },
-          el('div', { class: 'card-head' }, el('h2', {}, title), el('button', { type: 'button', class: `linkbtn${group === 'home' ? ' dup-add' : ''}`, onclick: () => openCare(null, group) }, '+ Lisää')),
+          el('div', { class: 'card-head' }, el('h2', {}, title), el('button', { type: 'button', class: `linkbtn${group === 'home' ? ' dup-add' : ''}`, onclick: () => openCare(null, group, pet) }, '+ Lisää')),
           list.length ? list.map((c) => el('div', { class: 'mrow' },
-            el('button', { type: 'button', class: 'ic', style: 'border:0', 'aria-label': `Muokkaa ${c.title}`, onclick: () => openCare(c, group) }, careIco(c)),
-            el('button', { type: 'button', class: 't', style: 'border:0;background:none;text-align:left;color:var(--ink);padding:0', onclick: () => openCare(c, group) },
+            el('button', { type: 'button', class: 'ic', style: 'border:0', 'aria-label': `Muokkaa ${c.title}`, onclick: () => openCare(c, group, pet) }, careIco(c)),
+            el('button', { type: 'button', class: 't', style: 'border:0;background:none;text-align:left;color:var(--ink);padding:0', onclick: () => openCare(c, group, pet) },
               el('b', {}, c.title), el('div', { class: c.due && c.due < today() ? 'late' : '' }, c.who ? el('span', { class: 'who-dot', style: `background:${pcol(c.who)}` }, c.who[0]) : null,
                 [c.due ? dueText(c.due) : '', repLabel(getRep(c), 'kerran'), c.remind ? '🔔' : ''].filter(Boolean).join(' · '))),
             el('button', { type: 'button', class: 'done-btn', onclick: () => withUndo(`${c.title}: tehty`, () => { c.last = today(); const r = getRep(c); if (r) c.due = nextDue(today(), r); else P().care = P().care.filter((x) => x !== c); commit(); }) }, group === 'dog' && /lääke/i.test(c.title) ? 'Annettu' : 'Tehty')))
@@ -2314,11 +2345,8 @@
       }
       function viewHome() {
         ensureHome();
-        const h = P(), dog = h.dog, d = today(), dd = (h.dogDone ||= {});
-        const left = dog.food && dog.food.bought && dog.food.lasts ? Number(dog.food.lasts) - Math.round((parse(d) - parse(dog.food.bought)) / 864e5) : null;
-        const food = petKind()[3];
-        const toList = () => { if (!h.grocery.some((g) => !g.done && g.text.toLowerCase() === food.toLowerCase())) h.grocery.push({ id: uid(), text: food, qty: '', cat: 'Muut', from: '', done: false }); commit(); toast(`${food} lisätty kauppalistalle`); };
-        const avail = [...(modOn('koira') ? [['koira', dog.name]] : []), ...(modOn('kodinhoito') ? [['siivous', 'Siivous']] : []), ...(modOn('koti') ? [['hoito', 'Hoidettavaa'], ['rutiinit', 'Rutiinit']] : [])];
+        const h = P(), d = today(), dd = (h.dogDone ||= {});
+        const avail = [...(modOn('koira') ? pets().map((pt) => [petTab(pt), pt.name]) : []), ...(modOn('kodinhoito') ? [['siivous', 'Siivous']] : []), ...(modOn('koti') ? [['hoito', 'Hoidettavaa'], ['rutiinit', 'Rutiinit']] : [])];
         const ha = arrange('home', avail), byT = Object.fromEntries(avail.map((x) => [x[0], x]));
         const tabs = (ha.shown.length ? ha.shown : ha.all).map((id) => byT[id]);
         if (!tabs.some(([k]) => k === ui.home)) ui.home = tabs[0] ? tabs[0][0] : 'hoito';
@@ -2326,24 +2354,31 @@
           el('div', { class: 'seg', role: 'group', 'aria-label': 'Koti', style: 'flex:1;margin:0' }, tabs.map(([k, n]) =>
             el('button', { type: 'button', 'aria-pressed': String(ui.home === k), onclick: () => { ui.home = k; render(); } }, n))),
           avail.length > 1 ? el('button', { type: 'button', class: 'linkbtn', 'aria-label': 'Järjestä välilehdet', style: 'font-size:20px;padding:4px 8px', onclick: () => openSortSheet('Koti-välilehdet', 'home', avail) }, '⋯') : null);
-        const tab = ui.home;
-        return el('div', {},
-          el('div', { class: 'kicker' }, 'Koti'), el('h1', {}, 'Koti'), seg,
-          tab === 'koira' ? el('div', { class: 'dog' },
-            el('div', { class: 'card-head', style: 'margin-bottom:10px' }, el('div', {}, el('div', { class: 'kicker' }, 'Tänään'), el('h2', {}, ln('paw'), dog.name)), el('button', { type: 'button', class: 'btn', onclick: openDog }, 'Muokkaa')),
+        const tab = ui.home, pet = modOn('koira') ? petFromTab(tab) : null;
+        const petSection = (dog) => {
+          const left = dog.food && dog.food.bought && dog.food.lasts ? Number(dog.food.lasts) - Math.round((parse(d) - parse(dog.food.bought)) / 864e5) : null;
+          const food = petKind(dog)[3];
+          const toList = () => { if (!h.grocery.some((g) => !g.done && g.text.toLowerCase() === food.toLowerCase())) h.grocery.push({ id: uid(), text: food, qty: '', cat: 'Muut', from: '', done: false }); commit(); toast(`${food} lisätty kauppalistalle`); };
+          return el('div', { class: 'dog' },
+            el('div', { class: 'card-head', style: 'margin-bottom:10px' }, el('div', {}, el('div', { class: 'kicker' }, 'Tänään'), el('h2', {}, ln('paw'), dog.name)),
+              el('div', { style: 'display:flex;gap:6px' }, el('button', { type: 'button', class: 'btn', onclick: () => openDog(dog) }, 'Muokkaa'), el('button', { type: 'button', class: 'btn', 'aria-label': 'Lisää lemmikki', onclick: () => openDog(null) }, '+ Lemmikki'))),
             el('div', { class: 'dogtiles' }, dog.tasks.map((t) => {
-              const k = `${d}|${t.id}`, done = dd[k];
+              const k = petDoneKey(dog, d, t), done = dd[k];
               return el('button', { type: 'button', class: 'dt', 'aria-pressed': String(!!done), onclick: () => {
                 if (done) delete dd[k]; else dd[k] = { by: state.me || '', at: nowHm() };
                 commit();
-                if (!done && dog.tasks.every((x) => dd[`${d}|${x.id}`])) setTimeout(confetti, 200);
+                if (!done && dog.tasks.every((x) => dd[petDoneKey(dog, d, x)])) setTimeout(confetti, 200);
               } }, el('span', { class: 'c', 'aria-hidden': 'true' }, done ? '✓' : ''), el('span', {}, t.title, el('small', {}, done ? [done.by, done.at].filter(Boolean).join(' ') : t.time ? `klo ${t.time}` : '')));
             })),
             left != null ? el('div', { class: 'warn' }, el('span', { class: 'sp' }, left > 0 ? `Ruoka riittää noin ${left} päivää` : 'Ruoka on todennäköisesti lopussa'),
               left <= 7 ? el('button', { type: 'button', class: 'btn', onclick: toList }, 'Kauppalistalle') : null,
               el('button', { type: 'button', class: 'btn', onclick: () => { dog.food.bought = today(); save(); render(); toast('Ruokasäkki merkitty ostetuksi'); } }, 'Ostettu tänään'))
-              : el('div', { class: 'warn' }, el('span', { class: 'sp' }, 'Seuraa ruoan riittävyyttä'), el('button', { type: 'button', class: 'btn', onclick: () => { dog.food = { lasts: (dog.food && dog.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään'))) : null,
-          tab === 'koira' ? careCard('dog', `${petGen()} terveys`) : null,
+              : el('div', { class: 'warn' }, el('span', { class: 'sp' }, 'Seuraa ruoan riittävyyttä'), el('button', { type: 'button', class: 'btn', onclick: () => { dog.food = { lasts: (dog.food && dog.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään')));
+        };
+        return el('div', {},
+          el('div', { class: 'kicker' }, 'Koti'), el('h1', {}, 'Koti'), seg,
+          pet ? petSection(pet) : null,
+          pet ? careCard('dog', `${petGen(pet)} terveys`, pet) : null,
           tab === 'hoito' ? careCard('home', 'Kodin ylläpito') : null,
           tab === 'siivous' ? choresCard() : null,
           tab === 'rutiinit' ? el('div', { style: 'margin-bottom:10px' }, routinesCard(d)) : null,
@@ -2407,7 +2442,7 @@
             el('button', { type: 'button', class: 'btn primary', onclick: saveC }, 'Tallenna')));
         $('xDlg').showModal();
       }
-      function openCare(c, group) {
+      function openCare(c, group, pet) {
         const title = el('input', { type: 'text', maxlength: 40, placeholder: group === 'dog' ? 'esim. Kynsien leikkuu' : 'esim. Ikkunoiden pesu', 'aria-label': 'Tehtävä', value: c ? c.title : '' });
         const em = el('select', { 'aria-label': 'Kuvake' }, CARE_EMOJI.map((x) => el('option', { value: x, selected: (c ? c.emoji : group === 'dog' ? '💊' : '🔧') === x }, x)));
         const repF = repField(c ? getRep(c) : { unit: 'month', n: 3 }, { none: 'Kerran (poistuu kuittauksen jälkeen)', days: false });
@@ -2416,12 +2451,12 @@
         const remind = el('input', { type: 'checkbox', checked: c ? !!c.remind : true });
         const saveCare = () => {
           if (!title.value.trim() || !due.value) return toast('Anna nimi ja päivä.');
-          const v = { title: title.value.trim(), emoji: em.value, rep: repF.get(), due: due.value, who: who.value, remind: remind.checked, group };
+          const v = { title: title.value.trim(), emoji: em.value, rep: repF.get(), due: due.value, who: who.value, remind: remind.checked, group, ...(group === 'dog' && pet ? { pet: pet.id } : {}) };
           const cur = c && (P().care || []).find((x) => x.id === c.id);
           if (cur) Object.assign(cur, v); else (P().care ||= []).push({ id: c ? c.id : uid(), ...v });
           $('xDlg').close(); commit();
         };
-        fill($('xBody'), el('h2', {}, c ? c.title : group === 'dog' ? `${petGen()} terveys` : 'Kodin ylläpito'),
+        fill($('xBody'), el('h2', {}, c ? c.title : group === 'dog' ? `${pet ? pet.name : petGen()}: terveys` : 'Kodin ylläpito'),
           el('label', { class: 'field' }, 'Tehtävä', title), el('label', { class: 'field' }, 'Seuraavan kerran', due), repF.el, who,
           el('label', { class: 'cb' }, remind, 'Muistuta puhelimeen klo 9 sinä päivänä'),
           el('div', { class: 'actions' },
@@ -2430,9 +2465,9 @@
             el('button', { type: 'button', class: 'btn primary', onclick: saveCare }, 'Tallenna')));
         $('xDlg').showModal();
       }
-      function openDog() {
-        const dog = P().dog, tasks = dog.tasks.map((t) => ({ ...t }));
-        const name = el('input', { type: 'text', maxlength: 24, value: dog.name, 'aria-label': 'Lemmikin nimi' });
+      function openDog(pet) {
+        const isNew = !pet, dog = pet || { name: '', kind: 'koira', tasks: petTasks('koira'), food: { lasts: 30, bought: '' } }, tasks = dog.tasks.map((t) => ({ ...t }));
+        const name = el('input', { type: 'text', maxlength: 24, value: dog.name, placeholder: 'esim. Rekku', 'aria-label': 'Lemmikin nimi' });
         const kind = el('select', { 'aria-label': 'Laji' }, PET_KINDS.map(([k, n]) => el('option', { value: k, selected: (dog.kind || 'koira') === k }, n)));
         const lasts = el('input', { type: 'number', min: 1, max: 200, value: (dog.food && dog.food.lasts) || 30, 'aria-label': 'Säkki riittää päivää' });
         const bought = el('input', { type: 'date', value: (dog.food && dog.food.bought) || '', 'aria-label': 'Säkki avattu' });
@@ -2442,19 +2477,22 @@
           (() => { const tm = el('input', { type: 'time', value: t.time || '', 'aria-label': 'Kellonaika', onchange: (e) => { t.time = e.target.value; } }); return tm; })(),
           el('button', { type: 'button', class: 'x', 'aria-label': `Poista ${t.title}`, onclick: () => { tasks.splice(tasks.indexOf(t), 1); draw(); } }, '×'))));
         draw();
-        fill($('xBody'), el('h2', {}, 'Lemmikki'), kind, el('label', { class: 'field' }, 'Nimi', name),
+        fill($('xBody'), el('h2', {}, isNew ? 'Uusi lemmikki' : dog.name), kind, el('label', { class: 'field' }, 'Nimi', name),
           el('div', { class: 'kicker' }, 'Päivän kuittaukset'), box,
           el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
             el('button', { type: 'button', class: 'btn', onclick: () => { tasks.push({ id: uid().slice(0, 8), title: 'Uusi', time: '' }); draw(); } }, '+ Lisää kuittaus'),
             el('button', { type: 'button', class: 'btn', onclick: () => { tasks.splice(0, tasks.length, ...petTasks(kind.value)); draw(); } }, 'Lajin oletukset'),
             el('button', { type: 'button', class: 'btn', onclick: () => { tasks.splice(0, tasks.length); draw(); } }, 'Tyhjennä')),
           el('div', { class: 'kicker' }, 'Ruoka'), el('label', { class: 'field' }, 'Säkki riittää (päivää)', lasts), el('label', { class: 'field' }, 'Säkki avattu', bought),
-          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
+          el('div', { class: 'actions' },
+            !isNew && pets().length > 1 ? el('button', { type: 'button', class: 'btn danger', onclick: () => { $('xDlg').close(); withUndo(`Poistettu: ${dog.name}`, () => { P().pets = pets().filter((x) => x !== dog); P().care = (P().care || []).filter((c) => !(c.group === 'dog' && c.pet === dog.id)); ui.home = 'koira'; commit(); }); } }, 'Poista') : null,
+            el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => {
               dog.name = name.value.trim() || (PET_KINDS.find(([k]) => k === kind.value) || PET_KINDS[0])[1];
               dog.kind = kind.value;
               dog.tasks = tasks.filter((t) => t.title.trim()).map((t) => ({ ...t, title: t.title.trim() }));
               dog.food = { lasts: Number(lasts.value) || 30, bought: bought.value };
+              if (isNew) { dog.id = uid().slice(0, 8); pets().push(dog); ui.home = petTab(dog); }
               $('xDlg').close(); save(); render();
             } }, 'Tallenna')));
         $('xDlg').showModal();
