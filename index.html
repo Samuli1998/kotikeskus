@@ -421,10 +421,10 @@
       const cloud = { user: null, household: null, members: [], ver: { perhe: 0, oma: 0 }, saved: { perhe: '', oma: '' }, saving: false, dirty: false, online: true };
       const CACHE = 'kotikeskus-cache';
 
-      const docOf = (kind) => (kind === 'perhe' ? (G.ready ? { ...state.spaces.perhe, grocery: [] } : state.spaces.perhe) : { settings: { me: state.me, merge: state.merge }, space: state.spaces.oma });
+      const docOf = (kind) => (kind === 'perhe' ? stripFamily({ ...state.spaces.perhe, grocery: G.ready ? [] : state.spaces.perhe.grocery }) : { settings: { me: state.me, merge: state.merge }, space: state.spaces.oma });
       function applyDoc(kind, data) {
         data = data || {};
-        if (kind === 'perhe') state.spaces.perhe = { ...blankSpace(), ...data, grocery: G.ready ? state.spaces.perhe.grocery : (data.grocery || []) };
+        if (kind === 'perhe') { const keep = state.spaces.perhe; state.spaces.perhe = { ...blankSpace(), ...data, grocery: G.ready ? keep.grocery : (data.grocery || []) }; if (F.ready) FCOLLS.forEach((c) => { state.spaces.perhe[c] = keep[c]; }); }
         else {
           state.spaces.oma = { ...blankSpace(), ...(data.space || {}) };
           if (data.settings) { state.me = data.settings.me || state.me; state.merge = data.settings.merge !== false; }
@@ -471,6 +471,7 @@
           || JSON.stringify(data.members) !== JSON.stringify(cloud.members) || !!data.household !== !!cloud.household;
         if (changed && !cloud.dirty) { applyLoad(data); if (!document.querySelector('dialog[open]')) render(); }
         await loadGrocery();
+        await loadFamily();
         if (force) render(); else liveRender();
         syncBadge('');
       }
@@ -547,6 +548,98 @@
       }
       document.addEventListener('focusout', () => { if (G.pendingRender) setTimeout(liveRender, 50); });
 
+      // ---------- Perheen kokoelmat reaaliajassa (taulu family_items + Realtime) ----------
+      // Kalenteri, kotityöt, kuittaukset, tähdet, rutiinit ja muistilista: jokainen tapahtuma / työ / kuittaus on oma
+      // rivinsä, joten samanaikaiset muutokset eivät törmää ja muut näkevät ne heti.
+      const FCOLLS = ['events', 'jobs', 'jobDone', 'stars', 'routines', 'routineDone', 'bring'];
+      const FKIND = { events: 'list', jobs: 'list', routines: 'list', bring: 'list', jobDone: 'set', routineDone: 'set', stars: 'map' };
+      const F = { ready: false, snap: new Map(), busy: false, again: false, chan: null, hid: null };
+      const fkey = (c, id) => c + '\u0001' + id;
+      function stripFamily(d) { if (!F.ready) return d; const o = { ...d }; FCOLLS.forEach((c) => { o[c] = FKIND[c] === 'list' ? [] : {}; }); return o; }
+      function rowsOf(c, sp0) {   // kokoelma → Map(id → data)
+        const v = sp0[c], m = new Map();
+        if (FKIND[c] === 'list') (v || []).forEach((x) => x && x.id && m.set(String(x.id), x));
+        else if (FKIND[c] === 'set') Object.entries(v || {}).forEach(([d, arr]) => (arr || []).forEach((x) => m.set(`${d}|${x}`, { d, v: x })));
+        else Object.entries(v || {}).forEach(([k, n]) => m.set(k, { v: n }));
+        return m;
+      }
+      function applyRow(c, id, data) {   // yksi rivin muutos paikalliseen tilaan (data null = poisto)
+        const sp0 = state.spaces.perhe, kind = FKIND[c];
+        if (kind === 'list') {
+          const list = sp0[c] || (sp0[c] = []), i = list.findIndex((x) => String(x.id) === id);
+          if (data == null) { if (i >= 0) list.splice(i, 1); } else if (i >= 0) list[i] = data; else list.push(data);
+        } else if (kind === 'set') {
+          const [d, x] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
+          const map = sp0[c] || (sp0[c] = {}), arr = map[d] || (map[d] = []);
+          if (data == null) { const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); if (!arr.length) delete map[d]; } else if (!arr.includes(x)) arr.push(x);
+        } else {
+          const map = sp0[c] || (sp0[c] = {});
+          if (data == null) delete map[id]; else map[id] = data.v;
+        }
+      }
+      async function loadFamily() {
+        if (!cloud.household) return;
+        const { data, error } = await sb.from('family_items').select('coll,id,data');
+        if (error) { if (!F.ready) console.warn('family_items:', error.message); return; }
+        if (!F.ready && !data.length) {   // ensimmäinen kerta: siirto dokumentista riveiksi
+          F.ready = true; F.snap = new Map();
+          if (FCOLLS.some((c) => rowsOf(c, state.spaces.perhe).size)) { syncFamily(); save(); }
+          subscribeFamily(); return;
+        }
+        F.ready = true;
+        if (F.busy || familyPending()) { subscribeFamily(); return; }
+        FCOLLS.forEach((c) => { state.spaces.perhe[c] = FKIND[c] === 'list' ? [] : {}; });
+        F.snap = new Map();
+        data.forEach((r) => { if (!FKIND[r.coll]) return; F.snap.set(fkey(r.coll, r.id), JSON.stringify(r.data)); applyRow(r.coll, r.id, r.data); });
+        subscribeFamily();
+      }
+      function familyDiff() {
+        const up = [], del = [], seen = new Set();
+        FCOLLS.forEach((c) => rowsOf(c, state.spaces.perhe).forEach((data, id) => {
+          const k = fkey(c, id), js = JSON.stringify(data); seen.add(k);
+          if (F.snap.get(k) !== js) up.push({ household_id: cloud.household.id, coll: c, id, data });
+        }));
+        F.snap.forEach((v, k) => { if (!seen.has(k)) del.push(k); });
+        return { up, del };
+      }
+      function familyPending() { const d = familyDiff(); return d.up.length || d.del.length; }
+      async function syncFamily() {
+        if (!F.ready || !cloud.household) return;
+        if (F.busy) { F.again = true; return; }
+        F.busy = true;
+        const { up, del } = familyDiff();
+        let ok = true;
+        if (up.length) {
+          const { error } = await sb.from('family_items').upsert(up, { onConflict: 'household_id,coll,id' });
+          if (error) ok = false; else up.forEach((r) => F.snap.set(fkey(r.coll, r.id), JSON.stringify(r.data)));
+        }
+        for (const c of FCOLLS) {
+          const ids = del.filter((k) => k.startsWith(c + '\u0001')).map((k) => k.slice(c.length + 1));
+          if (!ids.length) continue;
+          const { error } = await sb.from('family_items').delete().eq('coll', c).in('id', ids);
+          if (error) ok = false; else ids.forEach((id) => F.snap.delete(fkey(c, id)));
+        }
+        F.busy = false;
+        if (!ok) { syncBadge('off'); setTimeout(syncFamily, 8000); return; }
+        if (F.again) { F.again = false; syncFamily(); }
+      }
+      function subscribeFamily() {
+        const hid = cloud.household && cloud.household.id;
+        if (!hid || (F.chan && F.hid === hid) || typeof sb.channel !== 'function') return;
+        if (F.chan) sb.removeChannel(F.chan);
+        F.hid = hid;
+        F.chan = sb.channel('kk-family-' + hid)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'family_items', filter: 'household_id=eq.' + hid }, (pl) => {
+            const row = pl.eventType === 'DELETE' ? pl.old : pl.new;
+            if (!row || !FKIND[row.coll]) return;
+            const k = fkey(row.coll, row.id);
+            if (pl.eventType === 'DELETE') { F.snap.delete(k); applyRow(row.coll, row.id, null); }
+            else { const js = JSON.stringify(row.data); if (F.snap.get(k) === js) return; F.snap.set(k, js); applyRow(row.coll, row.id, row.data); }
+            liveRender();
+          })
+          .subscribe();
+      }
+
       let saveTimer;
       function save() { cloud.dirty = true; syncBadge('busy'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 400); }
       async function flush() {
@@ -583,7 +676,7 @@
           commit();
         } catch {}
       }
-      const commit = () => { syncGrocery(); save(); render(); };
+      const commit = () => { syncGrocery(); syncFamily(); save(); render(); };
 
       // ---------- kirjautuminen ----------
       let signup = false;

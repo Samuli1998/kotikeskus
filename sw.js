@@ -1,5 +1,5 @@
 // Kotikeskus: sovelluksen runko välimuistiin, jotta sivu aukeaa myös ilman verkkoa (tiedot tulevat Supabasesta).
-const CACHE = 'kotikeskus-v6';
+const CACHE = 'kotikeskus-v7';
 const SHELL = ['./', 'index.html', 'supabase.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
