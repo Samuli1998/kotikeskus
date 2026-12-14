@@ -189,7 +189,7 @@
       .bt-small .bt-ic { width: auto; height: auto; background: none; }
       .bt-small .bt-body { align-self: auto; text-align: center; }
       .bento .bt.bt-small .big { font-size: 15px; letter-spacing: -.02em; white-space: nowrap; }
-      .bt-small .bt-edit { top: 4px; right: 4px; }
+      .bt-small .bt-edit { top: 4px; left: 4px; } .bt-small .bt-edit.bt-edit-r { left: auto; right: 4px; }
       .bt-small .bt-edit button { width: 26px; height: 26px; font-size: 13px; }
       .bento.editing .bt-small .bt-top svg.ln { visibility: visible; opacity: .35; }
       .bt { border: 0; border-radius: 24px; padding: 14px; min-height: 128px; display: grid; gap: 4px; align-content: start; text-align: left; color: #1d1b19; }
@@ -266,11 +266,36 @@
       .editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--card); border: 1.5px dashed var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; }
       .editbar b { flex: 1; }
       .editbar small { flex: 1 1 100%; color: var(--muted); }
-      .bento.editing .bt { position: relative; cursor: grab; touch-action: none; animation: c-wiggle .28s ease-in-out infinite alternate; }
-      .bento.editing .bt:nth-child(2n) { animation-delay: -.14s; }
-      .bento .bt.dragging { z-index: 5; scale: 1.04; box-shadow: 0 16px 40px #0005; animation: none; cursor: grabbing; }
+      .bento.editing .bt, .bento.editing .bt-card { position: relative; cursor: grab; touch-action: none; animation: c-wiggle .28s ease-in-out infinite alternate; }
+      .bento.editing .bt:nth-child(2n), .bento.editing .bt-card:nth-child(2n) { animation-delay: -.14s; }
+      .bento .bt.dragging, .bento .bt-card.dragging { z-index: 5; scale: 1.03; box-shadow: 0 16px 40px #0005; animation: none; cursor: grabbing; }
+      .bento .bt-card { grid-column: 1 / -1; min-width: 0; }
+      .bento .bt-card > .card, .bento .bt-card > .mealbtn { margin: 0; }
+      @media (min-width: 901px) { .bento .bt-card { grid-column: span 4; } .bento .bt-card.bt-wide { grid-column: 1 / -1; } }
+      @media (max-width: 900px) { .bento .bt-card.empty-day { display: none; } .bento.editing .bt-card.empty-day { display: block; } }
+      .bento.editing .bt-shield { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+      .bento.editing .bt-card .bt-edit { z-index: 3; }
+      .bt-edit.bt-edit-r { left: auto; right: 6px; }
+      .mealbtn[aria-pressed='true'] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+      .mealbtn[aria-pressed='true'] small { color: inherit; opacity: .8; }
+      .bt-lines { display: none; }
+      .bt-wide .bt-lines { display: block; margin-top: 4px; }
+      .bt-lines span { display: block; font-size: 13px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bento .bt.bt-wide > .bt-top { flex: 0 0 auto; flex-direction: column-reverse; align-items: flex-start; gap: 4px; min-width: 96px; }
+      .bento .bt.bt-wide > .bt-body { flex: 1; min-width: 0; }
+      .swatch { width: 40px; height: 40px; border-radius: 12px; border: 3px solid transparent; }
+      .swatch[aria-pressed='true'] { border-color: var(--ink); }
+      .rep-chips.icons .cs-chip { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+      .rep-chips.icons .cs-chip svg.ln { width: 22px; height: 22px; }
+      .sort-ud { display: flex; gap: 2px; }
+      .sort-ud button { width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 12px; }
+      .sort-ud button:disabled { opacity: .3; }
+      .sort-sz { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+      .sort-sz button { width: 28px; height: 28px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 12px; font-weight: 800; }
+      .sort-sz button[aria-pressed='true'] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+      .sort-lock { width: 24px; text-align: center; color: var(--muted); }
       @keyframes c-wiggle { from { rotate: -1deg; } to { rotate: 1deg; } }
-      .bt-edit { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+      .bt-edit { position: absolute; top: 6px; left: 6px; display: flex; gap: 4px; }
       .bt-edit button { width: 32px; height: 32px; border-radius: 999px; border: 0; background: #fff; color: #1d1b19; font-weight: 800; font-size: 16px; box-shadow: 0 2px 8px #0003; display: grid; place-items: center; }
       .bento.editing .bt-top svg.ln { visibility: hidden; }
       .sort { display: grid; gap: 6px; }
@@ -814,6 +839,7 @@
         <div class="field"><span style="display:flex;justify-content:space-between;align-items:center">Perheenjäsenet <button type="button" class="linkbtn" id="sPeopleEdit">Muokkaa</button></span><div class="chips" id="sPeople" style="margin:0"></div></div>
         <div class="addrow" style="margin:0"><input type="text" id="sNew" maxlength="24" placeholder="Lisää nimi" aria-label="Uuden perheenjäsenen nimi" /><button type="button" class="btn" id="sAdd">Lisää</button></div>
         <label class="cb"><input type="checkbox" id="sMerge" /> Näytä omassa kalenterissa myös perheen tapahtumat, joissa olen mukana</label>
+        <div class="field">Sovellus avautuu<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="sStartSpace" aria-label="Puoli"><option value="">Viimeksi käytetty puoli</option><option value="perhe">Perhe</option><option value="oma">Oma</option></select><select id="sStartView" aria-label="Näkymä"><option value="">Viimeksi käytetty näkymä</option><option value="today">Tänään</option><option value="calendar">Kalenteri</option><option value="meals">Ruoka</option><option value="money">Talous</option><option value="home">Koti</option></select></div></div>
         <div class="field">Osiot käytössä<div id="sMods" style="display:grid;gap:4px"></div><small style="font-weight:400">Osion voi ottaa pois käytöstä tai lisätä milloin vain. Tiedot säilyvät.</small></div>
         <div class="field" id="sCloud">Perheen tunnukset<div id="sMembers"></div>
           <div>Kutsukoodi muille: <span class="code" id="sCode">–</span> <button type="button" class="btn" id="sNewCode">Uusi koodi</button></div>
@@ -879,6 +905,11 @@
       let state = { version: 2, me: '', merge: true, spaces: { perhe: blankSpace(), oma: blankSpace() } };
       let ui = { space: 'perhe', view: 'today', cal: 'month', selected: iso(new Date()), filter: null };
       try { const u0 = JSON.parse(localStorage.getItem('kotikeskus-ui') || '{}'); if (u0.calV !== 2) delete u0.cal; Object.assign(ui, u0, { selected: iso(new Date()) }); } catch {}
+      // Asettelu: laattojen, korttien, alapalkin ja välilehtien järjestys, koot, värit, oletusnäkymä.
+      // Tallentuu käyttäjän omaan dokumenttiin (seuraa laitteelta toiselle) ja paikalliseen välimuistiin nopeaa avausta varten.
+      const LAYOUT_KEY = 'kk-layout';
+      let layout = (() => { try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; } catch { return {}; } })();
+      if (layout.start) { if (layout.start.space) ui.space = layout.start.space; if (layout.start.view) ui.view = layout.start.view; }
 
       // ---------- apurit ----------
       function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -959,13 +990,13 @@
       const cloud = { user: null, household: null, members: [], ver: { perhe: 0, oma: 0 }, saved: { perhe: '', oma: '' }, saving: false, dirty: false, online: true };
       const CACHE = 'kotikeskus-cache';
 
-      const docOf = (kind) => (kind === 'perhe' ? stripFamily({ ...state.spaces.perhe, grocery: G.ready ? [] : state.spaces.perhe.grocery }) : { settings: { me: state.me, merge: state.merge }, space: state.spaces.oma });
+      const docOf = (kind) => (kind === 'perhe' ? stripFamily({ ...state.spaces.perhe, grocery: G.ready ? [] : state.spaces.perhe.grocery }) : { settings: { me: state.me, merge: state.merge, layout }, space: state.spaces.oma });
       function applyDoc(kind, data) {
         data = data || {};
         if (kind === 'perhe') { const keep = state.spaces.perhe; state.spaces.perhe = { ...blankSpace(), ...data, grocery: G.ready ? keep.grocery : (data.grocery || []) }; if (F.ready) FCOLLS.forEach((c) => { state.spaces.perhe[c] = keep[c]; }); }
         else {
           state.spaces.oma = { ...blankSpace(), ...(data.space || {}) };
-          if (data.settings) { state.me = data.settings.me || state.me; state.merge = data.settings.merge !== false; }
+          if (data.settings) { state.me = data.settings.me || state.me; state.merge = data.settings.merge !== false; if (data.settings.layout && typeof data.settings.layout === 'object') { layout = data.settings.layout; try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {} } }
         }
       }
       function applyLoad(r) {
@@ -1503,34 +1534,15 @@
         const evs = eventsOn(d);
         let upcoming = 0;
         for (let i = 1; i <= 14; i++) upcoming += eventsOn(addDays(d, i)).length;
-        const wrap = el('div', {},
+        return el('div', {},
           el('div', { class: 'kicker' }, longDate(d)),
           el('h1', {}, state.me ? `${greeting()}, ${state.me}.` : `${greeting()}.`),
-          bento(d, evs, upcoming),
-        );
-        const left = el('div', { class: 'stack' },
-          el('section', { class: `card today-card${evs.length ? '' : ' empty-day'}` },
-            el('div', { class: 'card-head' }, el('h2', {}, ui.space === 'perhe' ? 'Päivämme' : 'Päiväni'),
-              evs.length > (innerWidth > 900 ? 6 : 3) ? el('button', { type: 'button', class: 'linkbtn', onclick: () => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = d; render(); } }, `Kaikki (${evs.length})`)
-                : el('button', { type: 'button', class: 'btn primary dup-add', onclick: () => openEvent(null, d) }, '+ Tapahtuma')),
-            agenda(d, innerWidth > 900 ? 6 : 3)),
-        );
-        const right = el('div', { class: 'stack' }, routinesCard(d, innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3));
-        if (ui.space === 'perhe') {
-          if (modOn('kodinhoito')) right.append(choreStrip());
-          if (modOn('lapset')) right.append(kidsStrip(d));
-          right.append(bringRow(d));
-        } else {
-          right.append(todoCard(true));
-        }
-        wrap.append(el('div', { class: 'grid2' }, left, right));
-        return wrap;
+          bento(d, evs, upcoming));
       }
 
-      // ---------- Asettelu (laitekohtainen): laattojen, alapalkin ja Koti-välilehtien järjestys ja piilotus ----------
-      const LAYOUT_KEY = 'kk-layout';
-      let layout = (() => { try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; } catch { return {}; } })();
-      const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {} };
+      // ---------- Asettelu: järjestys ja piilotus (arrange), raahaus, järjestelylista, laatan muokkaus ----------
+      let saveLayoutTimer = null;
+      const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {} if (cloud.user) save(); };
       // Tallennettu järjestys ensin, uudet kohteet perään; piilotetut erikseen. avail = [[id, nimi, …]]
       function arrange(key, avail, defHidden = []) {
         const L = (layout[key] ||= {}), ids = avail.map((x) => x[0]);
@@ -1538,72 +1550,117 @@
         const all = [...order, ...ids.filter((id) => !order.includes(id))];
         return { all, shown: all.filter((id) => !hidden.has(id)), hidden: all.filter((id) => hidden.has(id)), L };
       }
-      // Vedä ja pudota osoitintapahtumilla: toimii ruudukossa ja listassa, sormella ja hiirellä
+      // Vedä ja pudota osoitintapahtumilla. Toimii ruudukossa ja listassa, sormella ja hiirellä:
+      // vieritys lukitaan raahauksen ajaksi, muut väistävät kun sormi ylittää 40 % kohteesta, sivu vierii reunoilla.
       function dragSort(container, sel, handle, onDrop) {
-        let drag = null, sx = 0, sy = 0, moved = false;
+        let drag = null, sx = 0, sy = 0, lx = 0, ly = 0, moved = false, lastScroll = 0, raf = 0;
+        const place = () => { if (drag) drag.style.translate = `${lx - sx}px ${ly - sy}px`; };
+        const autoScroll = () => {
+          if (!drag || !moved) { raf = 0; return; }
+          const edge = 90, dy = ly < edge ? -Math.ceil((edge - ly) / 6) : ly > innerHeight - edge ? Math.ceil((ly - (innerHeight - edge)) / 6) : 0;
+          if (dy) window.scrollBy(0, dy);
+          raf = requestAnimationFrame(autoScroll);
+        };
+        const onScroll = () => { if (!drag) return; const n = scrollY; sy -= n - lastScroll; lastScroll = n; place(); };
+        const block = (e) => { if (drag && moved) e.preventDefault(); };
+        container.addEventListener('touchmove', block, { passive: false });
+        container.addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
         container.addEventListener('pointerdown', (e) => {
           const it = e.target.closest(sel); if (!it || !container.contains(it)) return;
-          if (handle ? !e.target.closest(handle) : e.target.closest('button, input, select, a')) return;
-          drag = it; sx = e.clientX; sy = e.clientY; moved = false; it.setPointerCapture(e.pointerId); e.preventDefault();
+          if (handle ? !e.target.closest(handle) : e.target.closest('button, input, select, a, label')) return;
+          drag = it; sx = lx = e.clientX; sy = ly = e.clientY; moved = false; lastScroll = scrollY;
+          try { it.setPointerCapture(e.pointerId); } catch {}
+          window.addEventListener('scroll', onScroll, { passive: true });
+          e.preventDefault();
         });
         container.addEventListener('pointermove', (e) => {
           if (!drag) return;
-          const dx = e.clientX - sx, dy = e.clientY - sy;
-          if (!moved && Math.hypot(dx, dy) < 6) return;
-          moved = true; drag.classList.add('dragging'); drag.style.translate = `${dx}px ${dy}px`;
-          const over = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n !== drag && n.matches && n.matches(sel) && container.contains(n));
+          lx = e.clientX; ly = e.clientY;
+          if (!moved && Math.hypot(lx - sx, ly - sy) < 6) return;
+          if (!moved) { moved = true; drag.classList.add('dragging'); if (navigator.vibrate) navigator.vibrate(10); if (!raf) raf = requestAnimationFrame(autoScroll); }
+          place();
+          const over = document.elementsFromPoint(lx, ly).find((n) => n !== drag && n.matches && n.matches(sel) && container.contains(n));
           if (!over) return;
           const items = [...container.querySelectorAll(sel)], fwd = items.indexOf(drag) < items.indexOf(over);
-          // Vaihdetaan vasta, kun osoitin on ohittanut kohteen keskipisteen (ei edestakaista hyppimistä)
-          const r = over.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-          const past = Math.abs(e.clientY - cy) < r.height / 2 ? (fwd ? e.clientX > cx : e.clientX < cx) : (fwd ? e.clientY > cy : e.clientY < cy);
+          const r = over.getBoundingClientRect(), sameRow = Math.abs(ly - (r.top + r.height / 2)) < r.height / 2;
+          const past = sameRow ? (fwd ? lx > r.left + r.width * 0.4 : lx < r.right - r.width * 0.4) : (fwd ? ly > r.top + r.height * 0.4 : ly < r.bottom - r.height * 0.4);
           if (!past) return;
           const r0 = drag.getBoundingClientRect();
           if (fwd) over.after(drag); else over.before(drag);
           const r1 = drag.getBoundingClientRect();
-          sx += r1.left - r0.left; sy += r1.top - r0.top; drag.style.translate = `${e.clientX - sx}px ${e.clientY - sy}px`;
+          sx += r1.left - r0.left; sy += r1.top - r0.top; place();
         });
-        const end = () => { if (!drag) return; const d = drag; drag = null; d.classList.remove('dragging'); d.style.translate = ''; if (moved) onDrop([...container.querySelectorAll(sel)].map((n) => n.dataset.id)); };
+        const end = () => {
+          if (!drag) return;
+          const d = drag; drag = null; cancelAnimationFrame(raf); raf = 0; window.removeEventListener('scroll', onScroll);
+          d.classList.remove('dragging'); d.style.translate = '';
+          if (moved) onDrop([...container.querySelectorAll(sel)].map((n) => n.dataset.id));
+        };
         container.addEventListener('pointerup', end); container.addEventListener('pointercancel', end);
       }
       function longPress(container, sel, fn) {
         let t = null, x = 0, y = 0;
         const stop = () => { clearTimeout(t); t = null; };
-        container.addEventListener('pointerdown', (e) => { if (!e.target.closest(sel) || (e.pointerType === 'mouse' && e.button !== 0)) return; x = e.clientX; y = e.clientY; stop(); t = setTimeout(() => { t = null; fn(); }, 550); });
-        container.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(); });
+        container.addEventListener('pointerdown', (e) => { if (!e.target.closest(sel) || (e.pointerType === 'mouse' && e.button !== 0)) return; x = e.clientX; y = e.clientY; stop(); t = setTimeout(() => { t = null; if (navigator.vibrate) navigator.vibrate(15); fn(); }, 500); });
+        container.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 12) stop(); });
+        container.addEventListener('contextmenu', (e) => { if (e.target.closest(sel)) e.preventDefault(); });
         ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => container.addEventListener(n, stop));
       }
-      // Järjestelylista: ☰-kahvasta vedetään, rasti näyttää/piilottaa (locked = ei piilotettavissa)
-      function openSortSheet(title, key, avail, locked = [], hint = 'Vedä ☰-kahvasta järjestykseen. Rasti pois piilottaa.') {
+      const TILE_SIZES = [['small', 'Pieni', 'Neliö: vain kuvake ja luku'], ['normal', 'Normaali', 'Puoli riviä'], ['wide', 'Leveä', 'Koko rivi, enemmän sisältöä']];
+      const CARD_SIZES = [['normal', 'Normaali', 'Puoli riviä isolla näytöllä'], ['wide', 'Leveä', 'Koko rivi']];
+      const TILE_COLORS = [['blue', 'Sininen'], ['yellow', 'Keltainen'], ['red', 'Oranssi'], ['pink', 'Pinkki'], ['green', 'Vihreä']];
+      const TILE_ICONS = ['cal', 'fork', 'cart', 'wallet', 'paw', 'house', 'star', 'repeat', 'clock', 'moon', 'box', 'basket', 'car', 'phone', 'shirt', 'dumbbell', 'pill', 'syringe', 'flame', 'snow', 'wrench', 'fan', 'scale', 'tag', 'file', 'card', 'dice', 'pan', 'bone', 'gear'];
+      // Järjestelylista: ☰-kahvasta vedetään, ▲▼ siirtävät, rasti näyttää/piilottaa, kokonapit (S/M/L) laatoille
+      // opts: { locked: [id], hint, sizes: { id: 'small'|'normal'|'wide' } tai null, cardIds: [id] }
+      function openSortSheet(title, key, avail, opts = {}) {
+        const locked = opts.locked || [];
         const a = arrange(key, avail), hidden = new Set(a.hidden), by = Object.fromEntries(avail.map((x) => [x[0], x]));
-        const list = el('div', { class: 'sort' });
-        fill(list, ...a.all.map((id) => el('div', { class: 'sort-row', 'data-id': id }, el('span', { class: 'sort-h', 'aria-hidden': 'true' }, '☰'), el('span', { class: 'sort-l' }, by[id][1]),
-          locked.includes(id) ? null : el('input', { type: 'checkbox', checked: !hidden.has(id), 'aria-label': `Näytä ${by[id][1]}`, onchange: (e) => { e.target.checked ? hidden.delete(id) : hidden.add(id); } }))));
+        const sizes = opts.sizes ? { ...opts.sizes } : null, cardIds = new Set(opts.cardIds || []);
         let order = a.all;
-        dragSort(list, '.sort-row', '.sort-h', (ids) => { order = ids; });
-        fill($('xBody'), el('h2', {}, title), el('div', { class: 'meta' }, hint), list,
+        const list = el('div', { class: 'sort' });
+        const move = (id, dir) => { const i = order.indexOf(id), j = i + dir; if (j < 0 || j >= order.length) return; order.splice(i, 1); order.splice(j, 0, id); draw(); };
+        const draw = () => fill(list, ...order.map((id, i) => el('div', { class: 'sort-row', 'data-id': id },
+          el('span', { class: 'sort-h', 'aria-hidden': 'true' }, '☰'),
+          el('span', { class: 'sort-l' }, by[id][1], sizes ? el('span', { class: 'sort-sz' }, (cardIds.has(id) ? CARD_SIZES : TILE_SIZES).map(([v, n]) => el('button', { type: 'button', 'aria-pressed': String((sizes[id] || 'normal') === v), 'aria-label': `${by[id][1]}: ${n}`, onclick: () => { sizes[id] = v; draw(); } }, n[0]))) : null),
+          el('span', { class: 'sort-ud' }, el('button', { type: 'button', 'aria-label': `Siirrä ${by[id][1]} ylös`, disabled: i === 0, onclick: () => move(id, -1) }, '▲'), el('button', { type: 'button', 'aria-label': `Siirrä ${by[id][1]} alas`, disabled: i === order.length - 1, onclick: () => move(id, 1) }, '▼')),
+          locked.includes(id) ? el('span', { class: 'sort-lock', 'aria-hidden': 'true' }, '•') : el('input', { type: 'checkbox', checked: !hidden.has(id), 'aria-label': `Näytä ${by[id][1]}`, onchange: (e) => { e.target.checked ? hidden.delete(id) : hidden.add(id); } }))));
+        draw();
+        dragSort(list, '.sort-row', '.sort-h', (ids) => { order = ids; draw(); });
+        fill($('xBody'), el('h2', {}, title), el('div', { class: 'meta' }, opts.hint || 'Vedä ☰-kahvasta tai käytä nuolia. Rasti pois piilottaa.'), list,
           el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => { delete layout[key]; saveLayout(); $('xDlg').close(); render(); } }, 'Oletukset'),
             el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
-            el('button', { type: 'button', class: 'btn primary', onclick: () => { layout[key] = { ...a.L, order, hidden: [...hidden] }; saveLayout(); $('xDlg').close(); render(); } }, 'Tallenna')));
+            el('button', { type: 'button', class: 'btn primary', onclick: () => { layout[key] = { ...a.L, order, hidden: [...hidden], ...(sizes ? { size: sizes } : {}) }; delete layout[key].wide; saveLayout(); $('xDlg').close(); render(); } }, 'Tallenna')));
         $('xDlg').showModal();
       }
-      const openNavSort = () => openSortSheet('Alapalkki', 'nav-' + ui.space, NAV[ui.space], ['today'], 'Vedä ☰-kahvasta järjestykseen. Neljä ensimmäistä näkyvät alapalkissa, loput Lisää-valikossa. Rasti pois siirtää Lisää-valikkoon.');
-      function openTileSize(a, sizes, id, label) {
-        const opts = [['small', 'Pieni neliö', 'Vain kuvake ja luku'], ['normal', 'Normaali', 'Puoli riviä'], ['wide', 'Leveä', 'Koko rivi']];
-        fill($('xBody'), el('h2', {}, label), el('div', { class: 'kicker' }, 'Laatan koko'), el('div', { style: 'display:grid;gap:8px' }, opts.map(([v, n, d]) => el('button', { type: 'button', class: 'mealbtn', 'aria-pressed': String((sizes[id] || 'normal') === v), onclick: () => { a.L.size = { ...sizes, [id]: v }; delete a.L.wide; saveLayout(); $('xDlg').close(); render(); } }, n, el('small', {}, d)))),
-          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta')));
+      const openNavSort = () => openSortSheet('Alapalkki', 'nav-' + ui.space, NAV[ui.space], { locked: ['today'], hint: 'Vedä ☰-kahvasta tai käytä nuolia. Neljä ensimmäistä näkyvät alapalkissa, loput Lisää-valikossa. Rasti pois siirtää Lisää-valikkoon.' });
+      // Yhden laatan muokkaus: koko, väri, kuvake, piilotus, oletus
+      function openTileEdit(a, id, label, isCard) {
+        const L = a.L, cur = (k, def) => ((L[k] || {})[id] || def);
+        const set = (k, v) => { L[k] = { ...(L[k] || {}) }; if (v == null) delete L[k][id]; else L[k][id] = v; delete L.wide; saveLayout(); render(); draw(); };
+        const draw = () => fill($('xBody'), el('h2', {}, label),
+          el('div', { class: 'kicker' }, 'Koko'),
+          el('div', { style: 'display:grid;gap:6px' }, (isCard ? CARD_SIZES : TILE_SIZES).map(([v, n, d]) => el('button', { type: 'button', class: 'mealbtn', 'aria-pressed': String(cur('size', isCard ? 'normal' : (id === 'next' ? 'wide' : 'normal')) === v), onclick: () => set('size', v) }, n, el('small', {}, d)))),
+          isCard ? null : el('div', { class: 'kicker' }, 'Väri'),
+          isCard ? null : el('div', { class: 'rep-chips' }, TILE_COLORS.map(([v, n]) => el('button', { type: 'button', class: `swatch bt-${v}`, 'aria-label': n, 'aria-pressed': String(cur('color', '') === v), onclick: () => set('color', cur('color', '') === v ? null : v) }))),
+          isCard ? null : el('div', { class: 'kicker' }, 'Kuvake'),
+          isCard ? null : el('div', { class: 'rep-chips icons' }, TILE_ICONS.map((n) => el('button', { type: 'button', class: 'cs-chip', 'aria-label': n, 'aria-pressed': String(cur('icon', '') === n), onclick: () => set('icon', cur('icon', '') === n ? null : n) }, ln(n)))),
+          el('div', { class: 'actions' },
+            el('button', { type: 'button', class: 'btn', onclick: () => { ['size', 'color', 'icon'].forEach((k) => { if (L[k]) delete L[k][id]; }); saveLayout(); $('xDlg').close(); render(); } }, 'Oletus'),
+            el('button', { type: 'button', class: 'btn danger', onclick: () => { L.order = a.all; L.hidden = [...a.hidden, id]; saveLayout(); $('xDlg').close(); render(); } }, 'Piilota'),
+            el('button', { type: 'button', class: 'btn primary', onclick: () => $('xDlg').close() }, 'Valmis')));
+        draw();
         $('xDlg').showModal();
       }
       function openAddTile(a, byId) {
         if (!a.hidden.length) return toast('Kaikki laatat ovat jo näkyvissä.');
-        fill($('xBody'), el('h2', {}, 'Lisää laatta'), el('div', { style: 'display:grid;gap:8px' }, a.hidden.map((id) => el('button', { type: 'button', class: 'mealbtn', onclick: () => { a.L.order = [...a.shown, id, ...a.hidden.filter((x) => x !== id)]; a.L.hidden = a.hidden.filter((x) => x !== id); saveLayout(); $('xDlg').close(); render(); } }, byId[id][1]))),
+        fill($('xBody'), el('h2', {}, 'Lisää laatta'), el('div', { style: 'display:grid;gap:8px' }, a.hidden.map((id) => el('button', { type: 'button', class: 'mealbtn', onclick: () => { a.L.order = [...a.shown, id, ...a.hidden.filter((x) => x !== id)]; a.L.hidden = a.hidden.filter((x) => x !== id); saveLayout(); $('xDlg').close(); render(); } }, byId[id][1], byId[id][3] ? el('small', {}, byId[id][3]) : null))),
           el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Sulje')));
         $('xDlg').showModal();
       }
 
-      // Teema B: värikkäät ruudut etusivulla
-      // Tänään-ruudut: leveä Seuraavaksi-palkki ja kirkkaat ruudut. Laattavalikoima + järjestys laitekohtaisesti.
-      // Pitkä painallus avaa muokkaustilan: laatat heiluvat, niitä voi vetää, piilottaa (×) ja leventää (⤢).
+      // Etusivu: kaikki on laattoja samassa ruudukossa. Värilaatat (pieni/normaali/leveä, väri, kuvake) ja kortit
+      // (Päivämme, Rutiinit, Siivous, Muista mukaan, Tehtävät; normaali/leveä). Leveä laatta näyttää lisärivit.
+      // Pitkä painallus avaa muokkaustilan; järjestys, koot ja värit tallentuvat käyttäjän omaan dokumenttiin.
       function bento(d, evs, upcoming) {
         const go = (fn) => () => { fn(); render(); scrollTo(0, 0); };
         const editing = !!ui.edit, space = ui.space, key = 'tiles-' + space;
@@ -1611,64 +1668,95 @@
         let next = evs.find((e) => (e.end || e.start) >= hm), nextDay = d;
         for (let i = 1; !next && i <= 14; i++) { const l = eventsOn(addDays(d, i)); if (l.length) { next = l[0]; nextDay = addDays(d, i); } }
         const when = next ? (nextDay === d ? `Tänään ${next.start}` : nextDay === addDays(d, 1) ? `Huomenna ${next.start}` : `${WD[wdIdx(nextDay)]} ${parse(nextDay).getDate()}.${parse(nextDay).getMonth() + 1}. ${next.start}`) : '';
-        // Laatta on nappi; muokkaustilassa raahattava div
-        const box = (cls, onclick, ...kids) => editing ? el('div', { class: `bt ${cls}` }, ...kids) : el('button', { type: 'button', class: `bt ${cls}`, onclick, oncontextmenu: (e) => e.preventDefault() }, ...kids);
-        const tile = (cls, kicker, icon, body, onclick) => box(cls, onclick, el('span', { class: 'bt-top' }, el('span', { class: 'kicker' }, kicker), ln(icon)), el('span', { class: 'bt-body' }, body));
-        const rs = routinesOn(d), rd = rs.filter((x) => routineDone(d).includes(x.id)).length;
-        const rutTile = (cls, dest) => tile(cls, 'Rutiinit', 'repeat', rs.length ? [el('span', { class: 'big' }, `${rd}/${rs.length}`), ' ', el('small', {}, rd === rs.length ? 'kaikki tehty' : 'tehty')] : el('b', {}, 'Ei rutiineja tänään'), go(dest));
-        const keep = MS; MS = space; const m = curMonth(), left = budgetTotal() - monthSpent(m); MS = keep;
-        const budTile = (label) => tile('bt-pink', label, 'wallet', [el('span', { class: 'big' }, fmtEur(Math.abs(left))), el('small', { style: 'display:block' }, left >= 0 ? 'jäljellä' : 'yli budjetin')], go(() => { ui.view = 'money'; ui.month = m; }));
-        const upTile = () => tile('bt-green', 'Seuraavat 14 pv', 'cal', upcoming ? [el('span', { class: 'big' }, String(upcoming)), ' ', el('small', {}, 'tapahtumaa')] : el('b', {}, 'Vapaat kaksi viikkoa'), go(() => { ui.view = 'calendar'; ui.cal = 'two'; }));
+        const fi = (x) => `${parse(x).getDate()}.${parse(x).getMonth() + 1}.`;
+        // Laatta on nappi; muokkaustilassa raahattava div. lines = leveän koon lisärivit
+        const box = (cls, onclick, ...kids) => editing ? el('div', { class: `bt ${cls}` }, ...kids) : el('button', { type: 'button', class: `bt ${cls}`, onclick }, ...kids);
+        const lines = (arr) => (arr && arr.length ? el('span', { class: 'bt-lines' }, arr.slice(0, 3).map((t) => el('span', {}, t))) : null);
+        const tile = (cls, kicker, icon, body, onclick, extra) => box(cls, onclick, el('span', { class: 'bt-top' }, el('span', { class: 'kicker' }, kicker), ln(icon)), el('span', { class: 'bt-body' }, body, lines(extra)));
+        const card = (node) => el('div', { class: 'bt-card' }, node);
+        const rs = routinesOn(d), rdone = routineDone(d), rd = rs.filter((x) => rdone.includes(x.id)).length;
+        const rutTile = (cls, dest) => tile(cls, 'Rutiinit', 'repeat', rs.length ? [el('span', { class: 'big' }, `${rd}/${rs.length}`), ' ', el('small', {}, rd === rs.length ? 'kaikki tehty' : 'tehty')] : el('b', {}, 'Ei rutiineja tänään'), go(dest), rs.filter((x) => !rdone.includes(x.id)).map((x) => `○ ${x.title}${x.time ? ' ' + x.time : ''}`));
+        const keep = MS; MS = space; const m = curMonth(), tot = budgetTotal(), spent = monthSpent(m), left = tot - spent; MS = keep;
+        const budTile = (label) => tile('bt-pink', label, 'wallet', [el('span', { class: 'big' }, fmtEur(Math.abs(left))), el('small', { style: 'display:block' }, left >= 0 ? 'jäljellä' : 'yli budjetin')], go(() => { ui.view = 'money'; ui.month = m; }), [`Käytetty ${fmtEur(spent)} / ${fmtEur(tot)}`]);
+        const upList = () => { const out = []; for (let i = 1; i <= 14 && out.length < 3; i++) for (const e of eventsOn(addDays(d, i))) { if (out.length < 3) out.push(`${fi(addDays(d, i))} ${e.title}`); } return out; };
+        const upTile = () => tile('bt-green', 'Seuraavat 14 pv', 'cal', upcoming ? [el('span', { class: 'big' }, String(upcoming)), ' ', el('small', {}, 'tapahtumaa')] : el('b', {}, 'Vapaat kaksi viikkoa'), go(() => { ui.view = 'calendar'; ui.cal = 'two'; }), upList());
+        // Valikoima: [id, nimi, rakentaja, kuvaus, kortti?]
         const cat = [['next', 'Seuraavaksi', () => box('bt-blue', go(() => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = nextDay; }),
           el('span', { class: 'bt-ic' }, ln(next ? 'cal' : 'moon')),
           el('span', { class: 'bt-txt' }, el('span', { class: 'kicker' }, next ? `Seuraavaksi · ${when}` : 'Kalenteri tyhjä'),
-            el('b', {}, next ? next.title : 'Vapaata – ei tulevia menoja'), next && next.people?.length ? el('small', {}, next.people.join(', ')) : null))]];
+            el('b', {}, next ? next.title : 'Vapaata – ei tulevia menoja'), next && next.people?.length ? el('small', {}, next.people.join(', ')) : null)), 'Seuraava tapahtuma']];
         let defHidden = [];
+        const agendaCard = () => el('section', { class: `card today-card${evs.length ? '' : ' empty-day'}` },
+          el('div', { class: 'card-head' }, el('h2', {}, space === 'perhe' ? 'Päivämme' : 'Päiväni'),
+            evs.length > (innerWidth > 900 ? 6 : 3) ? el('button', { type: 'button', class: 'linkbtn', onclick: () => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = d; render(); } }, `Kaikki (${evs.length})`)
+              : el('button', { type: 'button', class: 'btn primary dup-add', onclick: () => openEvent(null, d) }, '+ Tapahtuma')),
+          agenda(d, innerWidth > 900 ? 6 : 3));
         if (space === 'perhe') {
-          const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d], open = toBuy().length;
+          const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d], buy = toBuy(), open = buy.length;
+          const r2 = recipeById(sp().mealRecipe[addDays(d, 1)]), meal2 = sp().meals[addDays(d, 1)];
           const dd = sp().dogDone || {};
           if (modOn('ruoka')) cat.push(
-            ['ruoka', 'Ruokana', () => tile('bt-yellow', 'Ruokana', 'fork', r || meal ? el('b', {}, r ? r.name : meal) : el('b', {}, '+ Valitse ruoka'), () => r ? openRecipe(r) : r || meal ? go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() : pickMeal(d))],
-            ['kauppa', 'Kauppalista', () => tile('bt-red', 'Kauppalista', 'cart', open ? [el('span', { class: 'big' }, String(open)), ' ', el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')] : el('b', {}, 'Kaikki ostettu ✓'), go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }))]);
+            ['ruoka', 'Ruokana', () => tile('bt-yellow', 'Ruokana', 'fork', r || meal ? el('b', {}, r ? r.name : meal) : el('b', {}, '+ Valitse ruoka'), () => r ? openRecipe(r) : r || meal ? go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() : pickMeal(d), [`Huomenna: ${r2 ? r2.name : meal2 || 'ei valittu'}`]), 'Päivän ruoka'],
+            ['kauppa', 'Kauppalista', () => tile('bt-red', 'Kauppalista', 'cart', open ? [el('span', { class: 'big' }, String(open)), ' ', el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')] : el('b', {}, 'Kaikki ostettu ✓'), go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }), buy.map((g) => g.text)), 'Ostettavat']);
           if (modOn('koira')) pets().forEach((pt, i) => { const tasks = pt.tasks || [], doneN = tasks.filter((t) => dd[petDoneKey(pt, d, t)]).length, nextTask = tasks.find((t) => !dd[petDoneKey(pt, d, t)]);
             cat.push([i === 0 ? 'lemmikki' : 'lemmikki:' + pt.id, pt.name, () => tile(i % 2 ? 'bt-yellow' : 'bt-green', pt.name, 'paw', tasks.length ? [el('span', { class: 'big' }, `${doneN}/${tasks.length}`), ' ',
-              el('small', {}, nextTask ? `${nextTask.title.toLowerCase()}${nextTask.time ? ' ' + nextTask.time : ''}` : 'kaikki tehty')] : el('b', {}, 'Aloita Kodista'), go(() => { ui.view = 'home'; ui.home = petTab(pt); }))]); });
-          cat.push(['rutiinit', 'Rutiinit', () => rutTile('bt-green', () => { ui.view = 'home'; ui.home = 'rutiinit'; })]);
-          if (modOn('talous')) cat.push(['budjetti', 'Budjetti', () => budTile('Budjetti')],
-            ['laskut', 'Laskut', () => { const t = today(), bills = (sp().bills || []).filter((b) => b.due && b.due <= addDays(t, 7)); return tile('bt-yellow', 'Laskut', 'money', bills.length ? [el('span', { class: 'big' }, String(bills.length)), ' ', el('small', {}, bills.some((b) => b.due < t) ? 'erääntynyt' : 'tällä viikolla')] : el('b', {}, 'Ei eräpäiviä viikkoon'), go(() => { ui.view = 'money'; ui.money = 'laskut'; })); }]);
-          cat.push(['tulevat', 'Seuraavat 14 pv', upTile]);
-          if (modOn('kodinhoito')) cat.push(['siivous', 'Siivous', () => { const cs = choresNow(), cd = sp().choreDone || {}, n = cs.filter((c) => cd[choreKey(c)]).length; return tile('bt-red', 'Siivous', 'house', cs.length ? [el('span', { class: 'big' }, `${n}/${cs.length}`), ' ', el('small', {}, 'tehty')] : el('b', {}, 'Ei kotitöitä'), go(() => { ui.view = 'home'; ui.home = 'siivous'; })); }]);
-          if (modOn('koti')) cat.push(['hoito', 'Hoidettavaa', () => { const t = today(), due = (sp().care || []).filter((c) => c.group === 'home' && c.due && c.due <= addDays(t, 7)); return tile('bt-pink', 'Hoidettavaa', 'home', due.length ? [el('span', { class: 'big' }, String(due.length)), ' ', el('small', {}, 'tällä viikolla')] : el('b', {}, 'Ei hoidettavaa'), go(() => { ui.view = 'home'; ui.home = 'hoito'; })); }]);
+              el('small', {}, nextTask ? `${nextTask.title.toLowerCase()}${nextTask.time ? ' ' + nextTask.time : ''}` : 'kaikki tehty')] : el('b', {}, 'Aloita Kodista'), go(() => { ui.view = 'home'; ui.home = petTab(pt); }), tasks.map((t) => `${dd[petDoneKey(pt, d, t)] ? '✓' : '○'} ${t.title}${t.time ? ' ' + t.time : ''}`)), 'Päivän kuittaukset']); });
+          cat.push(['rutiinit', 'Rutiinit', () => rutTile('bt-green', () => { ui.view = 'home'; ui.home = 'rutiinit'; }), 'Tehdyt / kaikki']);
+          if (modOn('talous')) cat.push(['budjetti', 'Budjetti', () => budTile('Budjetti'), 'Jäljellä tässä kuussa'],
+            ['laskut', 'Laskut', () => { const t = today(), bills = (sp().bills || []).filter((b) => b.due && b.due <= addDays(t, 7)).sort((x, y) => x.due.localeCompare(y.due)); return tile('bt-yellow', 'Laskut', 'wallet', bills.length ? [el('span', { class: 'big' }, String(bills.length)), ' ', el('small', {}, bills.some((b) => b.due < t) ? 'erääntynyt' : 'tällä viikolla')] : el('b', {}, 'Ei eräpäiviä viikkoon'), go(() => { ui.view = 'money'; ui.money = 'laskut'; }), bills.map((b) => `${b.name} · ${fi(b.due)} · ${fmtEur(b.amount)}`)); }, 'Eräpäivät viikon sisällä']);
+          cat.push(['tulevat', 'Seuraavat 14 pv', upTile, 'Tulevien tapahtumien määrä']);
+          if (modOn('kodinhoito')) cat.push(['siivous', 'Siivous', () => { const cs = choresNow(), cd = sp().choreDone || {}, n = cs.filter((c) => cd[choreKey(c)]).length; return tile('bt-red', 'Siivous', 'house', cs.length ? [el('span', { class: 'big' }, `${n}/${cs.length}`), ' ', el('small', {}, 'tehty')] : el('b', {}, 'Ei kotitöitä'), go(() => { ui.view = 'home'; ui.home = 'siivous'; }), cs.filter((c) => !cd[choreKey(c)]).map((c) => `○ ${c.title}`)); }, 'Jakson kotityöt']);
+          if (modOn('koti')) cat.push(['hoito', 'Hoidettavaa', () => { const t = today(), due = (sp().care || []).filter((c) => c.group === 'home' && c.due && c.due <= addDays(t, 7)); return tile('bt-pink', 'Hoidettavaa', 'house', due.length ? [el('span', { class: 'big' }, String(due.length)), ' ', el('small', {}, 'tällä viikolla')] : el('b', {}, 'Ei hoidettavaa'), go(() => { ui.view = 'home'; ui.home = 'hoito'; }), due.map((c) => `${c.title} · ${fi(c.due)}`)); }, 'Kodin ylläpito viikon sisällä']);
+          // Kortit
+          cat.push(['agenda', 'Päivämme', () => card(agendaCard()), 'Päivän tapahtumat', true],
+            ['rutiinit-k', 'Rutiinit tänään', () => card(routinesCard(d, innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3)), 'Kuitattava lista', true]);
+          if (modOn('kodinhoito')) cat.push(['siivous-r', 'Siivous ja kotityöt', () => card(choreStrip()), 'Rivi', true]);
+          if (modOn('lapset')) cat.push(['lapset-r', 'Lasten kotityöt', () => card(kidsStrip(d)), 'Rivi', true]);
+          cat.push(['mukaan', 'Muista ottaa mukaan', () => card(bringRow(d)), 'Rivi', true]);
           defHidden = ['laskut', 'tulevat', 'siivous', 'hoito', ...(modOn('koira') ? ['rutiinit'] : [])];
         } else {
-          const todo = sp().todos.filter((t) => !t.done).length;
-          cat.push(['tehtavat', 'Tehtävät', () => tile('bt-yellow', 'Tehtävät', 'star', todo ? [el('span', { class: 'big' }, String(todo)), ' ', el('small', {}, 'avointa')] : el('b', {}, 'Kaikki tehty ✓'), go(() => { ui.view = 'todos'; }))],
-            ['rutiinit', 'Rutiinit', () => rutTile('bt-red', () => { ui.view = 'routines'; })],
-            ['tulevat', 'Seuraavat 14 pv', upTile]);
-          if (modOn('talous')) cat.push(['budjetti', 'Oma budjetti', () => budTile('Oma budjetti')]);
+          const todos = sp().todos.filter((t) => !t.done), todo = todos.length;
+          cat.push(['tehtavat', 'Tehtävät', () => tile('bt-yellow', 'Tehtävät', 'star', todo ? [el('span', { class: 'big' }, String(todo)), ' ', el('small', {}, 'avointa')] : el('b', {}, 'Kaikki tehty ✓'), go(() => { ui.view = 'todos'; }), todos.map((t) => `○ ${t.text}`)), 'Avoimet tehtävät'],
+            ['rutiinit', 'Rutiinit', () => rutTile('bt-red', () => { ui.view = 'routines'; }), 'Tehdyt / kaikki'],
+            ['tulevat', 'Seuraavat 14 pv', upTile, 'Tulevien tapahtumien määrä']);
+          if (modOn('talous')) cat.push(['budjetti', 'Oma budjetti', () => budTile('Oma budjetti'), 'Jäljellä tässä kuussa']);
+          cat.push(['agenda', 'Päiväni', () => card(agendaCard()), 'Päivän tapahtumat', true],
+            ['rutiinit-k', 'Rutiinit tänään', () => card(routinesCard(d, innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3)), 'Kuitattava lista', true],
+            ['tehtavat-k', 'Tehtävät (kortti)', () => card(todoCard(true)), 'Lisää ja kuittaa suoraan', true]);
         }
         const a = arrange(key, cat, defHidden), byId = Object.fromEntries(cat.map((x) => [x[0], x]));
-        // Koko: small (neliö, vain kuvake ja luku) | normal | wide (koko rivi). Vanha wide-lista muunnetaan.
-        const sizes = a.L.size || Object.fromEntries((a.L.wide || ['next']).map((x) => [x, 'wide']));
-        const sizeOf = (id) => sizes[id] || 'normal';
-        const tiles = a.shown.map((id) => {
-          const t = byId[id][2](); t.dataset.id = id; t.classList.toggle('bt-wide', sizeOf(id) === 'wide'); t.classList.toggle('bt-small', sizeOf(id) === 'small');
-          if (sizeOf(id) === 'small') { t.setAttribute('aria-label', byId[id][1]); t.querySelectorAll('.kicker, small, b, .bt-txt').forEach((n) => n.remove()); }
-          if (editing) t.append(el('span', { class: 'bt-edit' },
-            el('button', { type: 'button', 'aria-label': `Koko: ${byId[id][1]}`, onclick: () => openTileSize(a, sizes, id, byId[id][1]) }, { small: '▪', normal: '◼', wide: '▬' }[sizeOf(id)]),
-            el('button', { type: 'button', 'aria-label': `Piilota ${byId[id][1]}`, onclick: () => { a.L.order = a.all; a.L.hidden = [...a.hidden, id]; saveLayout(); render(); } }, '×')));
+        const L = a.L;
+        // Koko: small | normal | wide (vanha wide-lista muunnetaan). Kortit: normal | wide. Väri ja kuvake laatoille.
+        const sizes = L.size || Object.fromEntries((L.wide || ['next']).map((x) => [x, 'wide']));
+        const sizeOf = (id) => sizes[id] || (id === 'next' && !L.size ? 'wide' : 'normal');
+        const items = a.shown.map((id) => {
+          const def = byId[id], isCard = !!def[4];
+          const t = def[2](); t.dataset.id = id;
+          const sz = isCard ? (sizeOf(id) === 'wide' ? 'wide' : 'normal') : sizeOf(id);
+          t.classList.toggle('bt-wide', sz === 'wide'); t.classList.toggle('bt-small', sz === 'small');
+          if (isCard && t.firstChild && t.firstChild.classList.contains('empty-day')) t.classList.add('empty-day');
+          if (!isCard) {
+            const color = (L.color || {})[id]; if (color) { t.className = t.className.replace(/\bbt-(blue|yellow|red|pink|green)\b/g, '').trim() + ` bt-${color}`; }
+            const ico = (L.icon || {})[id]; if (ico) { const old = t.querySelector('.bt-top > svg.ln, .bt-ic > svg.ln'); if (old) old.replaceWith(ln(ico)); }
+            if (sz === 'small') { t.setAttribute('aria-label', def[1]); t.querySelectorAll('.kicker, small, b, .bt-txt, .bt-lines').forEach((n) => n.remove()); }
+          }
+          if (editing) t.append(...(isCard ? [el('span', { class: 'bt-shield' })] : []),
+            el('span', { class: 'bt-edit' }, el('button', { type: 'button', 'aria-label': `Piilota ${def[1]}`, onclick: () => { L.order = a.all; L.hidden = [...a.hidden, id]; saveLayout(); render(); } }, '−')),
+            el('span', { class: 'bt-edit bt-edit-r' }, el('button', { type: 'button', 'aria-label': `Muokkaa laattaa: ${def[1]}`, onclick: () => openTileEdit(a, id, def[1], isCard) }, '✎')));
           return t;
         });
-        const grid = el('div', { class: `bento${editing ? ' editing' : ''}` }, tiles);
-        if (!editing) { longPress(grid, '.bt', () => { ui.edit = true; render(); if (navigator.vibrate) navigator.vibrate(15); }); return grid; }
-        dragSort(grid, '.bt', null, (ids) => { a.L.order = [...ids, ...a.hidden]; a.L.hidden = a.hidden; saveLayout(); render(); });
+        const grid = el('div', { class: `bento${editing ? ' editing' : ''}` }, items);
+        if (!editing) { longPress(grid, '.bt, .bt-card', () => { ui.edit = true; render(); }); return grid; }
+        dragSort(grid, '.bt, .bt-card', null, (ids) => { L.order = [...ids, ...a.hidden]; L.hidden = a.hidden; saveLayout(); render(); });
+        const openList = () => openSortSheet('Etusivun laatat', key, cat, { sizes, cardIds: cat.filter((x) => x[4]).map((x) => x[0]), hint: 'Vedä ☰-kahvasta tai käytä nuolia. P/N/L = pieni, normaali, leveä. Rasti pois piilottaa.' });
         return el('div', {}, el('div', { class: 'editbar' }, el('b', {}, 'Muokkaa etusivua'),
           el('div', { class: 'rep-chips' },
             el('button', { type: 'button', class: 'btn', onclick: () => openAddTile(a, byId) }, '+ Laatta'),
+            el('button', { type: 'button', class: 'btn', onclick: openList }, 'Lista'),
             el('button', { type: 'button', class: 'btn', onclick: openNavSort }, 'Alapalkki'),
             el('button', { type: 'button', class: 'btn', onclick: () => { delete layout[key]; saveLayout(); render(); } }, 'Oletukset'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => { ui.edit = false; render(); } }, 'Valmis')),
-          el('small', {}, 'Vedä laattoja järjestykseen. × piilottaa. Kokonappi: pieni neliö, normaali tai koko rivi.')), grid);
+          el('small', {}, 'Vedä laattoja järjestykseen. − piilottaa, ✎ avaa koon, värin ja kuvakkeen. Lista-napista järjestät nuolilla.')), grid);
       }
 
       function agenda(d, max) {
@@ -2353,7 +2441,7 @@
         const seg = el('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:10px' },
           el('div', { class: 'seg', role: 'group', 'aria-label': 'Koti', style: 'flex:1;margin:0' }, tabs.map(([k, n]) =>
             el('button', { type: 'button', 'aria-pressed': String(ui.home === k), onclick: () => { ui.home = k; render(); } }, n))),
-          avail.length > 1 ? el('button', { type: 'button', class: 'linkbtn', 'aria-label': 'Järjestä välilehdet', style: 'font-size:20px;padding:4px 8px', onclick: () => openSortSheet('Koti-välilehdet', 'home', avail) }, '⋯') : null);
+          avail.length > 1 ? el('button', { type: 'button', class: 'linkbtn', 'aria-label': 'Järjestä välilehdet', style: 'font-size:20px;padding:4px 8px', onclick: () => openSortSheet('Koti-välilehdet', 'home', avail, {}) }, '⋯') : null);
         const tab = ui.home, pet = modOn('koira') ? petFromTab(tab) : null;
         const petSection = (dog) => {
           const left = dog.food && dog.food.bought && dog.food.lasts ? Number(dog.food.lasts) - Math.round((parse(d) - parse(dog.food.bought)) / 864e5) : null;
@@ -3046,6 +3134,7 @@
       function openSettings() {
         drawSetPeople.edit = false; drawMods();
         $('sMe').value = state.me; $('sMerge').checked = state.merge; drawSetPeople();
+        $('sStartSpace').value = (layout.start && layout.start.space) || ''; $('sStartView').value = (layout.start && layout.start.view) || '';
         $('sCode').textContent = cloud.household ? cloud.household.invite_code : '–';
         $('sNewCode').hidden = !cloud.household;
         $('sMembers').replaceChildren(...(cloud.members.length ? cloud.members.map((m) => el('span', { class: 'chip' }, m.name || 'Nimetön')) : [el('span', {}, 'Ei vielä perhettä')]));
@@ -3102,7 +3191,7 @@
       function addPerson() { const n = $('sNew').value.trim(); if (n && !state.spaces.perhe.people.includes(n)) { state.spaces.perhe.people.push(n); commit(); } $('sNew').value = ''; drawSetPeople(); }
       $('sAdd').addEventListener('click', addPerson);
       $('sNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPerson(); } });
-      $('setForm').addEventListener('submit', () => { state.me = $('sMe').value.trim() || state.me; state.merge = $('sMerge').checked; commit(); });
+      $('setForm').addEventListener('submit', () => { state.me = $('sMe').value.trim() || state.me; state.merge = $('sMerge').checked; layout.start = { space: $('sStartSpace').value, view: $('sStartView').value }; saveLayout(); commit(); });
       $('setDlg').addEventListener('close', () => render());
 
       // Logo vie aina etusivulle (Tänään)
