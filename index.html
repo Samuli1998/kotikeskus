@@ -1608,6 +1608,7 @@
       }
       const TILE_SIZES = [['small', 'Pieni', 'Neliö: vain kuvake ja luku'], ['normal', 'Normaali', 'Puoli riviä'], ['wide', 'Leveä', 'Koko rivi, enemmän sisältöä']];
       const CARD_SIZES = [['normal', 'Normaali', 'Puoli riviä isolla näytöllä'], ['wide', 'Leveä', 'Koko rivi']];
+      const ROW_OPTS = [[2, '2'], [3, '3'], [5, '5'], [8, '8'], [99, 'Kaikki']];
       const TILE_COLORS = [['blue', 'Sininen'], ['yellow', 'Keltainen'], ['red', 'Oranssi'], ['pink', 'Pinkki'], ['green', 'Vihreä']];
       const TILE_ICONS = ['cal', 'fork', 'cart', 'wallet', 'paw', 'house', 'star', 'repeat', 'clock', 'moon', 'box', 'basket', 'car', 'phone', 'shirt', 'dumbbell', 'pill', 'syringe', 'flame', 'snow', 'wrench', 'fan', 'scale', 'tag', 'file', 'card', 'dice', 'pan', 'bone', 'gear'];
       // Järjestelylista: ☰-kahvasta vedetään, ▲▼ siirtävät, rasti näyttää/piilottaa, kokonapit (S/M/L) laatoille
@@ -1640,12 +1641,14 @@
         const draw = () => fill($('xBody'), el('h2', {}, label),
           el('div', { class: 'kicker' }, 'Koko'),
           el('div', { style: 'display:grid;gap:6px' }, (isCard ? CARD_SIZES : TILE_SIZES).map(([v, n, d]) => el('button', { type: 'button', class: 'mealbtn', 'aria-pressed': String(cur('size', isCard ? 'normal' : (id === 'next' ? 'wide' : 'normal')) === v), onclick: () => set('size', v) }, n, el('small', {}, d)))),
+          el('div', { class: 'kicker' }, isCard ? 'Rivejä' : 'Rivejä leveänä'),
+          el('div', { class: 'rep-chips' }, [[null, 'Oletus'], ...ROW_OPTS].map(([v, n]) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String((cur('rows', null) || null) === v), onclick: () => set('rows', v) }, n))),
           isCard ? null : el('div', { class: 'kicker' }, 'Väri'),
           isCard ? null : el('div', { class: 'rep-chips' }, TILE_COLORS.map(([v, n]) => el('button', { type: 'button', class: `swatch bt-${v}`, 'aria-label': n, 'aria-pressed': String(cur('color', '') === v), onclick: () => set('color', cur('color', '') === v ? null : v) }))),
           isCard ? null : el('div', { class: 'kicker' }, 'Kuvake'),
           isCard ? null : el('div', { class: 'rep-chips icons' }, TILE_ICONS.map((n) => el('button', { type: 'button', class: 'cs-chip', 'aria-label': n, 'aria-pressed': String(cur('icon', '') === n), onclick: () => set('icon', cur('icon', '') === n ? null : n) }, ln(n)))),
           el('div', { class: 'actions' },
-            el('button', { type: 'button', class: 'btn', onclick: () => { ['size', 'color', 'icon'].forEach((k) => { if (L[k]) delete L[k][id]; }); saveLayout(); $('xDlg').close(); render(); } }, 'Oletus'),
+            el('button', { type: 'button', class: 'btn', onclick: () => { ['size', 'color', 'icon', 'rows'].forEach((k) => { if (L[k]) delete L[k][id]; }); saveLayout(); $('xDlg').close(); render(); } }, 'Oletus'),
             el('button', { type: 'button', class: 'btn danger', onclick: () => { L.order = a.all; L.hidden = [...a.hidden, id]; saveLayout(); $('xDlg').close(); render(); } }, 'Piilota'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => $('xDlg').close() }, 'Valmis')));
         draw();
@@ -1669,9 +1672,11 @@
         for (let i = 1; !next && i <= 14; i++) { const l = eventsOn(addDays(d, i)); if (l.length) { next = l[0]; nextDay = addDays(d, i); } }
         const when = next ? (nextDay === d ? `Tänään ${next.start}` : nextDay === addDays(d, 1) ? `Huomenna ${next.start}` : `${WD[wdIdx(nextDay)]} ${parse(nextDay).getDate()}.${parse(nextDay).getMonth() + 1}. ${next.start}`) : '';
         const fi = (x) => `${parse(x).getDate()}.${parse(x).getMonth() + 1}.`;
-        // Laatta on nappi; muokkaustilassa raahattava div. lines = leveän koon lisärivit
+        const rowsFor = (id, def) => (((layout[key] || {}).rows || {})[id]) || def;
+        // Laatta on nappi; muokkaustilassa raahattava div. lines = leveän koon lisärivit (rivimäärä laatan asetuksista)
         const box = (cls, onclick, ...kids) => editing ? el('div', { class: `bt ${cls}` }, ...kids) : el('button', { type: 'button', class: `bt ${cls}`, onclick }, ...kids);
-        const lines = (arr) => (arr && arr.length ? el('span', { class: 'bt-lines' }, arr.slice(0, 3).map((t) => el('span', {}, t))) : null);
+        let curId = '';
+        const lines = (arr) => (arr && arr.length ? el('span', { class: 'bt-lines' }, arr.slice(0, rowsFor(curId, 3)).map((t) => el('span', {}, t))) : null);
         const tile = (cls, kicker, icon, body, onclick, extra) => box(cls, onclick, el('span', { class: 'bt-top' }, el('span', { class: 'kicker' }, kicker), ln(icon)), el('span', { class: 'bt-body' }, body, lines(extra)));
         const card = (node) => el('div', { class: 'bt-card' }, node);
         const rs = routinesOn(d), rdone = routineDone(d), rd = rs.filter((x) => rdone.includes(x.id)).length;
@@ -1690,7 +1695,8 @@
           el('div', { class: 'card-head' }, el('h2', {}, space === 'perhe' ? 'Päivämme' : 'Päiväni'),
             evs.length > (innerWidth > 900 ? 6 : 3) ? el('button', { type: 'button', class: 'linkbtn', onclick: () => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = d; render(); } }, `Kaikki (${evs.length})`)
               : el('button', { type: 'button', class: 'btn primary dup-add', onclick: () => openEvent(null, d) }, '+ Tapahtuma')),
-          agenda(d, innerWidth > 900 ? 6 : 3));
+          agenda(d, rowsFor('agenda', innerWidth > 900 ? 6 : 3)));
+        const rutCard = () => card(routinesCard(d, rowsFor('rutiinit-k', innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3)));
         if (space === 'perhe') {
           const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d], buy = toBuy(), open = buy.length;
           const r2 = recipeById(sp().mealRecipe[addDays(d, 1)]), meal2 = sp().meals[addDays(d, 1)];
@@ -1709,7 +1715,7 @@
           if (modOn('koti')) cat.push(['hoito', 'Hoidettavaa', () => { const t = today(), due = (sp().care || []).filter((c) => c.group === 'home' && c.due && c.due <= addDays(t, 7)); return tile('bt-pink', 'Hoidettavaa', 'house', due.length ? [el('span', { class: 'big' }, String(due.length)), ' ', el('small', {}, 'tällä viikolla')] : el('b', {}, 'Ei hoidettavaa'), go(() => { ui.view = 'home'; ui.home = 'hoito'; }), due.map((c) => `${c.title} · ${fi(c.due)}`)); }, 'Kodin ylläpito viikon sisällä']);
           // Kortit
           cat.push(['agenda', 'Päivämme', () => card(agendaCard()), 'Päivän tapahtumat', true],
-            ['rutiinit-k', 'Rutiinit tänään', () => card(routinesCard(d, innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3)), 'Kuitattava lista', true]);
+            ['rutiinit-k', 'Rutiinit tänään', rutCard, 'Kuitattava lista', true]);
           if (modOn('kodinhoito')) cat.push(['siivous-r', 'Siivous ja kotityöt', () => card(choreStrip()), 'Rivi', true]);
           if (modOn('lapset')) cat.push(['lapset-r', 'Lasten kotityöt', () => card(kidsStrip(d)), 'Rivi', true]);
           cat.push(['mukaan', 'Muista ottaa mukaan', () => card(bringRow(d)), 'Rivi', true]);
@@ -1721,8 +1727,9 @@
             ['tulevat', 'Seuraavat 14 pv', upTile, 'Tulevien tapahtumien määrä']);
           if (modOn('talous')) cat.push(['budjetti', 'Oma budjetti', () => budTile('Oma budjetti'), 'Jäljellä tässä kuussa']);
           cat.push(['agenda', 'Päiväni', () => card(agendaCard()), 'Päivän tapahtumat', true],
-            ['rutiinit-k', 'Rutiinit tänään', () => card(routinesCard(d, innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3)), 'Kuitattava lista', true],
-            ['tehtavat-k', 'Tehtävät (kortti)', () => card(todoCard(true)), 'Lisää ja kuittaa suoraan', true]);
+            ['rutiinit-k', 'Rutiinit tänään', rutCard, 'Kuitattava lista', true],
+            ['tehtavat-k', 'Tehtävät (kortti)', () => card(todoCard(true, rowsFor('tehtavat-k', innerWidth > 900 ? 5 : 2))), 'Lisää ja kuittaa suoraan', true]);
+          defHidden = ['rutiinit', 'tulevat'];   // Rutiinit tänään -kortti ja Seuraavaksi näyttävät saman; laatat lisättävissä
         }
         const a = arrange(key, cat, defHidden), byId = Object.fromEntries(cat.map((x) => [x[0], x]));
         const L = a.L;
@@ -1731,6 +1738,7 @@
         const sizeOf = (id) => sizes[id] || (id === 'next' && !L.size ? 'wide' : 'normal');
         const items = a.shown.map((id) => {
           const def = byId[id], isCard = !!def[4];
+          curId = id;
           const t = def[2](); t.dataset.id = id;
           const sz = isCard ? (sizeOf(id) === 'wide' ? 'wide' : 'normal') : sizeOf(id);
           t.classList.toggle('bt-wide', sz === 'wide'); t.classList.toggle('bt-small', sz === 'small');
@@ -2587,10 +2595,10 @@
       }
 
       // ---------- Tehtävät (oma) ----------
-      function todoCard(compact) {
+      function todoCard(compact, rows) {
         const d = today();
         let list = sp().todos.filter((t) => !t.done || t.doneAt === d);
-        if (compact) list = list.filter((t) => !t.due || t.due <= addDays(d, 2)).slice(0, innerWidth > 900 ? 5 : 2);
+        if (compact) list = list.filter((t) => !t.due || t.due <= addDays(d, 2)).slice(0, rows || (innerWidth > 900 ? 5 : 2));
         list.sort((a, b) => (a.done - b.done) || (a.due || '9').localeCompare(b.due || '9'));
         const inp = el('input', { type: 'text', maxlength: 80, placeholder: 'Uusi tehtävä' });
         const due = el('input', { type: 'date' });
