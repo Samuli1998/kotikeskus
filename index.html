@@ -287,6 +287,13 @@
       .editbar small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .editbar b { flex: 1; }
       .editbar small { flex: 1 1 100%; color: var(--muted); }
+      /* MU-14: Valmis otsikkorivin oikeassa reunassa, toiminnot yhdellä rivillä, Palauta oletukset hiljaisena linkkinä alarivillä */
+      .editbar-head { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; }
+      .editbar-head .btn.primary { flex: none; min-width: 96px; }
+      .editbar .rep-chips { flex: 1 1 100%; }
+      .editbar-foot { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+      .editbar .editbar-foot small { flex: 1 1 auto; min-width: 0; }
+      .editbar .editbar-reset { flex: none; min-height: 40px; padding: 8px 0; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 3px; }
       .bento.editing .bt, .bento.editing .bt-card { position: relative; cursor: grab; touch-action: pan-y; animation: c-wiggle .28s ease-in-out infinite alternate; }
       .bento.editing .bt:nth-child(2n), .bento.editing .bt-card:nth-child(2n) { animation-delay: -.14s; }
       .bento .bt.dragging, .bento .bt-card.dragging { z-index: 5; scale: 1.03; box-shadow: 0 16px 40px #0005; animation: none; cursor: grabbing; }
@@ -427,6 +434,23 @@
       .draw-combo { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
       .draw-combo .check { flex: 1; min-width: 0; border-top: 0; }
       .draw-newcombo { margin: 6px 0; }
+      /* JK-2: arvontalista omassa lehdessä; otsikko ja Kaikki/Pääruoat/Ei mitään pysyvät ylhäällä, yksi vieritys */
+      .draw-poolrow { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+      .draw-poolrow .txt { flex: 1; min-width: 0; }
+      .draw-chev { flex: none; font-size: 24px; line-height: 1; color: var(--muted); }
+      .draw-sheet-top { position: sticky; top: 0; z-index: 2; background: var(--card); margin-top: -10px; padding: 10px 0 4px; display: grid; gap: 4px; }
+      .draw-sheet-top h2 { margin: 0; }
+      .draw-sheet-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+      .draw-count { font-size: 13px; color: var(--muted); font-weight: 600; }
+      .draw-links { display: flex; gap: 14px; }
+      .draw-links .linkbtn { min-height: 40px; }
+      .draw-list { display: grid; grid-auto-rows: max-content; }
+      .draw-combo.ask { flex-wrap: wrap; padding: 8px 0; }
+      .draw-combo.ask .txt { flex: 1 1 100%; overflow-wrap: anywhere; }
+      .draw-combo.ask .meta { font-size: 12px; color: var(--muted); }
+      .draw-ask { display: flex; gap: 8px; margin-left: auto; }
+      .draw-ask .btn { min-height: 40px; }
+      @media (max-width: 640px) { #pkDlg:has(.draw-sheet) { height: 90dvh; } }
       /* RL-2: arvonnan lukitut päivät */
       .draw-days { display: grid; }
       .draw-day { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
@@ -467,8 +491,29 @@
       .ctimer.ring .x { width: auto; padding: 0 14px; border-radius: 999px; font-size: 14px; }
       @keyframes c-ring { 50% { opacity: .6; } }
       @media (prefers-reduced-motion: reduce) { .ctimer.ring { animation: none; } }
-      .ct-free { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+      /* JK-4: ajastinpilleri yläpalkissa (puhelin: logon paikalla, vierittäessä yläpalkin päällä; työpöytä: sivupalkissa) */
+      .ct-pill { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 800; text-align: left; position: sticky; top: 12px; z-index: 1; }
+      .ct-pill[hidden] { display: none; }
+      .ct-pill svg.ln { width: 18px; height: 18px; vertical-align: 0; }
+      .ct-pill .ct-p-l { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ct-pill .ct-p-t { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .ct-pill.ring { background: var(--danger); color: var(--card); animation: c-ring 1s steps(2) infinite; }
+      @media (prefers-reduced-motion: reduce) { .ct-pill.ring { animation: none; } }
+      .ctimers .ct-hint { flex: 1 1 100%; margin: 0 2px; }
+      @media (max-width: 900px) {
+        body:has(#ctPill:not([hidden])) aside .brand { display: none; }
+        .ct-pill { position: static; flex: 0 1 auto; height: 40px; min-height: 40px; padding: 0 12px; gap: 6px; }
+        .ct-pill .ct-p-l { display: none; }
+        body.scrolled:not(:has(.editbar)) .ct-pill { position: fixed; top: calc(3px + env(safe-area-inset-top)); left: 14px; z-index: 27; }
+        body.scrolled:has(#ctPill:not([hidden])) .topbar { padding-left: 128px; padding-right: 128px; }
+      }
+      /* JK-15: syöte, min, Käynnistä ja × yhdellä rivillä */
+      .ct-free { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; width: 100%; }
       .ct-free input { width: 84px; }
+      .ct-free .stepper { gap: 4px; }
+      .ct-free .stepper input { flex-basis: 56px; width: 56px; }
+      .ct-free .btn.primary { min-width: 0; padding-left: 10px; padding-right: 10px; }
+      .ct-free .btn.ct-cancel { width: 44px; height: 44px; }
       .cooknav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .cooknav .btn { min-height: 58px; font-size: 18px; }
       .btn:disabled { opacity: .45; cursor: default; }
@@ -752,6 +797,7 @@
       .btn svg.ln { margin-right: 2px; }
       /* YL-15: meta-rivien ja sirujen pienet viivakuvakkeet (ennen emojit) */
       .c-ico-t { white-space: nowrap; }
+      .check .meta .c-ico-t { white-space: normal; }   /* JK-5: pitkä reseptinimi rivittyy kortin sisään */
       .c-ico-t svg.ln, .kicker svg.ln, .chip svg.ln, .mealbtn small svg.ln, .sub svg.ln { width: 1.15em; height: 1.15em; vertical-align: -.2em; stroke-width: 2.2; }
       input.c-srch, input.c-srch:focus { padding-left: 42px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8279' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 13px 50%; background-size: 20px; }
       .gear svg.ln { width: 24px; height: 24px; }
@@ -957,6 +1003,44 @@
       .mrow.mpaid .mdate { background: var(--t-green); color: #1d1b19; }
       .mrow.mpaid .mdate small { color: inherit; }
       .mrow.mproj .mdate { background: none; border: 1.5px dashed var(--line); }
+      /* YL-11: tiliotteen tuonnin rivi = nimi / päivä + summa / sirurivi */
+      .imp-list { display: grid; grid-auto-rows: max-content; max-height: 52vh; overflow-y: auto; }
+      .imp-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+      .imp-row > input[type='checkbox'] { grid-row: 1; grid-column: 1; align-self: start; }
+      .imp-name { grid-column: 2 / 4; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+      .imp-date { grid-column: 2; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .imp-sum { grid-column: 3; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; text-align: right; }
+      .imp-chips { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .imp-chips .cs-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; min-height: 40px; max-width: 100%; }
+      .imp-chips .cs-chip svg.ln { width: 18px; height: 18px; }
+      .imp-caret { color: var(--muted); font-size: 12px; margin-left: 2px; }
+      .imp-chips .cs-chip[aria-pressed='true'] .imp-caret { color: inherit; }
+      .imp-billok { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--t-green) 30%, transparent); }
+      .imp-row.off > :not(input) { opacity: .45; }
+      /* YL-15: lukitusnapit ja budjettiluokkien sirut viivakuvakkein */
+      .meal-lockbtn svg.ln { width: 20px; height: 20px; vertical-align: 0; }
+      .meal-lockbtn.on { color: var(--bg); }
+      .draw-lock { display: inline-flex; align-items: center; gap: 6px; }
+      .draw-lock svg.ln { width: 18px; height: 18px; margin: 0; }
+      .cs-chip.cat-chip { display: inline-flex; align-items: center; gap: 6px; }
+      .cs-chip.cat-chip svg.ln { width: 18px; height: 18px; }
+      .cat-row .cat-emo svg.ln { width: 20px; height: 20px; }
+      .cs.emo .cs-chip svg.ln { width: 22px; height: 22px; }
+      .cs-chip.cat-emo-new { display: inline-grid; place-items: center; }
+      .cs-chip.cat-emo-new svg.ln { width: 20px; height: 20px; }
+      /* TA-24: Talous työpöydällä kahdessa palstassa (rakenne vain > 900 px) */
+      .money-cols { margin-bottom: 10px; }
+      .money-col { display: grid; gap: 10px; }
+      .money-col > * { margin-bottom: 0; }
+      .money-cols > .card { margin-bottom: 0; }
+      .money-cols .card-head.money-sub2 { margin-top: 18px; }
+      /* TA-24: laskurivin lisätieto rivittyy kapeassa palstassa (ja puhelimella) eikä valu summan alle */
+      .mrow .t div .c-ico-t { white-space: normal; }
+      .mrow .t div { overflow-wrap: anywhere; }
+      /* kapeassa palstassa (n. 901–1150 px) Maksettu-nappi siirtyy rivin alle oikeaan reunaan, jotta nimelle ja tiedolle jää tilaa */
+      .money-cols .mrow { flex-wrap: wrap; row-gap: 4px; }
+      .money-cols .mrow-open { flex: 1 1 200px; }
+      .money-cols .mrow .done-btn { margin-left: auto; }
 
     </style>
   </head>
@@ -964,6 +1048,7 @@
     <div class="app">
       <aside>
         <div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#logo-kk"/></svg><div><small id="spaceKicker">Perheen</small><b>Kotikeskus</b></div></div>
+        <button type="button" class="ct-pill" id="ctPill" hidden></button>
         <div class="spaces" role="group" aria-label="Perhe tai oma">
           <button type="button" data-space="perhe">Perhe</button>
           <button type="button" data-space="oma">Oma</button>
@@ -1012,6 +1097,10 @@
       <symbol id="i-pan" viewBox="0 0 24 24"><circle cx="10" cy="13" r="6"/><path d="M16 13h6"/></symbol>
       <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+      <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3Z"/></symbol>
+      <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8c-1-3-3-4.5-4.5-3.5S7 8 12 8Zm0 0c1-3 3-4.5 4.5-3.5S17 8 12 8Z"/></symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24"><path d="M12 2.5c.9 0 1.4 1 1.4 2.4v4.4l7.1 4.3v2.1l-7.1-2.3v4.8l2.4 1.9v1.6L12 20.9l-3.8.8v-1.6l2.4-1.9v-4.8l-7.1 2.3v-2.1l7.1-4.3V4.9c0-1.4.5-2.4 1.4-2.4Z"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 21h4"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
@@ -1241,7 +1330,11 @@
       // KA-21: kuvakkeen (🔔) erotin sidotaan edelliseen sanaan ja kuvakkeeseen, ettei "· 🔔" jää orvoksi omalle rivilleen
       const dotJoin = (parts) => parts.filter(Boolean).flatMap((p, i) => (!i ? [p] : p instanceof Element && p.classList.contains('c-ico-t') ? ['\u00a0', el('span', { class: 'c-ico-t' }, '·\u00a0', p)] : [' · ', p]));
       const CAT_ICON = { asuminen: 'house', ruoka: 'cart', koira: 'paw', koti: 'basket', yhdessa: 'star', vapaa: 'star', muut: 'box', auto: 'car', puhelin: 'phone', vaatteet: 'shirt', harrastus: 'dumbbell' };
-      const catIco = (c) => ln(CAT_ICON[c.id] || 'tag');
+      // YL-15: budjettiluokan tallennettu emoji näytetään viivakuvakkeena (arvo pysyy emojina; FE0F poistetaan vertailusta)
+      const EMO_ICON = { '🛒': 'cart', '🏠': 'house', '🚗': 'car', '🐶': 'paw', '🎉': 'star', '📦': 'box', '💡': 'bulb', '📱': 'phone', '👕': 'shirt', '💊': 'pill', '🎁': 'gift', '✈': 'plane', '🍽': 'fork', '🏋': 'dumbbell', '🧺': 'basket' };
+      const emoIco = (e) => EMO_ICON[String(e || '').replace(/️/g, '')];
+      const catIco = (c) => ln(emoIco(c.emoji) || CAT_ICON[c.id] || 'tag');
+      const catLabel = (c) => [catIco(c), ' ', c.name];
       const careIco = (c) => ln(/lääke|madotus/i.test(c.title) ? 'pill' : /rokot/i.test(c.title) ? 'syringe' : /suodat|tuuletin/i.test(c.title) ? 'fan' : /palovaroit|savu/i.test(c.title) ? 'flame' : /ilmalämpö|pumppu|pakast/i.test(c.title) ? 'snow' : c.group === 'dog' ? 'paw' : 'wrench');
       const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
       // Kumoa: verrataan tilaa ennen ja jälkeen toimenpiteen ja talletetaan vain käänteisoperaatiot (rivi id:llä, avain tai
@@ -2692,15 +2785,16 @@
         if (!editing) { longPress(grid, '.bt, .bt-card', () => { ui.edit = true; render(); }); return grid; }
         dragSort(grid, '.bt, .bt-card', null, (ids) => { L.order = [...ids, ...a.hidden]; L.hidden = a.hidden; saveLayout(); render(); });
         const openList = () => openSortSheet('Etusivun laatat', key, cat, { sizes, cardIds: cat.filter((x) => x[4]).map((x) => x[0]), hint: 'Vedä ☰-kahvasta tai käytä nuolia. P/N/L = pieni, normaali, leveä. Kytkin pois piilottaa.', minMsg: LAST_TILE });
-        return el('div', {}, el('div', { class: 'editbar' }, el('b', {}, 'Muokkaa etusivua'),
+        // MU-14: Valmis otsikkorivillä, toiminnot yhdellä rivillä, Palauta oletukset hiljaisena linkkinä alarivillä
+        return el('div', {}, el('div', { class: 'editbar' },
+          el('div', { class: 'editbar-head' }, el('b', {}, 'Muokkaa etusivua'), el('button', { type: 'button', class: 'btn primary', onclick: exitEdit }, 'Valmis')),
           el('div', { class: 'rep-chips' },
             // MU-31: piilotettujen määrä näkyviin; ei piilotettuja → himmennetty, toast selittää
             el('button', { type: 'button', class: 'btn', id: 'addTileBtn', 'aria-disabled': a.hidden.length ? null : 'true', onclick: () => openAddTile(a, byId) }, a.hidden.length ? `+ Laatta (${a.hidden.length})` : '+ Laatta'),
             el('button', { type: 'button', class: 'btn', onclick: openList }, 'Lista'),
-            el('button', { type: 'button', class: 'btn', onclick: openNavSort }, 'Alapalkki'),
-            el('button', { type: 'button', class: 'btn', onclick: () => layoutUndo('Etusivun oletukset palautettu', key, () => { delete layout[key]; saveLayout(); render(); }) }, 'Palauta oletukset'),
-            el('button', { type: 'button', class: 'btn primary', onclick: exitEdit }, 'Valmis')),
-          el('small', {}, 'Vedä järjestykseen · − piilota · ✎ muokkaa')), grid);
+            el('button', { type: 'button', class: 'btn', onclick: openNavSort }, 'Alapalkki')),
+          el('div', { class: 'editbar-foot' }, el('small', {}, 'Vedä järjestykseen · − piilota · ✎ muokkaa'),
+            el('button', { type: 'button', class: 'linkbtn editbar-reset', onclick: () => layoutUndo('Etusivun oletukset palautettu', key, () => { delete layout[key]; saveLayout(); render(); }) }, 'Palauta oletukset'))), grid);
       }
 
       function agenda(d, max) {
@@ -3152,7 +3246,7 @@
         fill($('pkBody'), el('div', { class: 'pk-head' }, el('h2', {}, 'Näytä luokan kulut'), el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Sulje')),
           el('div', { class: 'cs', role: 'group', 'aria-label': 'Luokka' },
             el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!ui.moneyCat), onclick: () => pick(null) }, 'Kaikki luokat'),
-            finance().cats.map((c) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(ui.moneyCat === c.id), onclick: () => pick(c.id) }, `${c.emoji} ${c.name}`)),
+            finance().cats.map((c) => el('button', { type: 'button', class: 'cs-chip cat-chip', 'aria-pressed': String(ui.moneyCat === c.id), onclick: () => pick(c.id) }, catLabel(c))),
             hasNone ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(ui.moneyCat === NOCAT), onclick: () => pick(NOCAT) }, 'Luokittelematon') : null));
         $('pkDlg').showModal();
       }
@@ -3192,24 +3286,28 @@
           [['yhteenveto', 'Yhteenveto'], ['laskut', `Laskut${billsM.length ? ` (${billsM.length})` : ''}`], ['kulut', `Kulut${list.length ? ` (${list.length})` : ''}`]].map(([k, n]) =>
             el('button', { type: 'button', 'aria-pressed': String(ui.money === k), onclick: () => { ui.money = k; ui.moneyCat = null; render(); } }, n)));
         const tab = ui.money;
-        return el('div', {},
-          el('div', { class: 'kicker' }, moneyScope() === 'oma' ? ['Oma talous ', ln('lock'), ' · näkyy vain sinulle'] : 'Yhteinen talous · näkyy molemmille'),
-          el('div', { class: 'weeknav phead', style: 'margin:0 0 10px' }, el('h1', { style: 'margin:0' }, `${cap(FI_MONTHS[mo - 1])}${y !== new Date().getFullYear() ? ' ' + y : ''}`),
-            el('span', { style: 'display:flex;gap:6px;flex:none' },
-              // TA-14: yhteinen jaksonavigointi; paluu nykykuuhun vain, kun selataan muuta kuukautta
-              periodNav('month', isCur, shift, () => { ui.month = curMonth(); render(); }),
-              // TA-24: työpöydällä (ei FABia) lisäysnapit myös Yhteenveto-välilehdellä
-              tab === 'yhteenveto' ? [el('button', { type: 'button', class: 'btn dup-add', onclick: () => openExpense() }, '+ Kulu'), el('button', { type: 'button', class: 'btn dup-add', onclick: () => openBill(null) }, '+ Lasku')] : null)),
-          seg,
-          tab === 'yhteenveto' ? el('div', { class: 'mhero' },
+        // TA-24: työpöydällä (> 900 px) kaksi palstaa; puhelimella rakenne ennallaan
+        const wide = matchMedia('(min-width: 901px)').matches;
+        const hero = tab === 'yhteenveto' ? el('div', { class: 'mhero' },
             el('div', { class: 'kicker' }, isCur ? 'Käytetty tässä kuussa' : 'Käytetty'),
             el('div', { class: 'big' }, fmtEur(spent), ' ', el('small', {}, `/ ${fmtEur(total)}`)),
             el('div', { class: 'mbar' }, el('i', { class: spent > total ? 'over' : '', style: `width:${total ? Math.min(100, (spent / total) * 100) : 0}%` })),
             el('div', { class: 'row' }, el('span', {}, spent <= total ? 'Jäljellä ' : 'Yli ', el('b', {}, fmtEur(Math.abs(total - spent)))), isCur ? el('span', {}, `${daysLeft} päivää kuuta jäljellä`) : null),
             pendBills ? el('div', { class: 'row mhero-bills', style: 'margin-top:4px' }, el('span', {}, `Laskuja tulossa ${fmtEur(pendBills)}`),
               el('span', {}, total - spent - pendBills >= 0 ? '→ vapaana ' : '→ yli ', el('b', {}, fmtEur(Math.abs(total - spent - pendBills))))) : null,
-            pExps.length ? el('div', { class: 'row mhero-prev' }, el('span', {}, `${isCur ? 'Viime kuussa' : cap(FI_MONTHS[pd.getMonth()])} ${fmtEur(pSpent)}`), el('span', {}, 'ero ', el('b', {}, sgn(spent - pSpent)))) : null) : null,
+            pExps.length ? el('div', { class: 'row mhero-prev' }, el('span', {}, `${isCur ? 'Viime kuussa' : cap(FI_MONTHS[pd.getMonth()])} ${fmtEur(pSpent)}`), el('span', {}, 'ero ', el('b', {}, sgn(spent - pSpent)))) : null) : null;
+        return el('div', {},
+          el('div', { class: 'kicker' }, moneyScope() === 'oma' ? ['Oma talous ', ln('lock'), ' · näkyy vain sinulle'] : 'Yhteinen talous · näkyy molemmille'),
+          el('div', { class: 'weeknav phead', style: 'margin:0 0 10px' }, el('h1', { style: 'margin:0' }, `${cap(FI_MONTHS[mo - 1])}${y !== new Date().getFullYear() ? ' ' + y : ''}`),
+            el('span', { style: 'display:flex;gap:6px;flex:none' },
+              // TA-14: yhteinen jaksonavigointi; paluu nykykuuhun vain, kun selataan muuta kuukautta
+              periodNav('month', isCur, shift, () => { ui.month = curMonth(); render(); }),
+              // TA-24: työpöydällä (ei FABia) lisäysnapit otsikkorivillä joka välilehdellä; Kulut-välilehdellä + Kulu esivalitsee suodatetun luokan
+              el('button', { type: 'button', class: 'btn dup-add', onclick: () => openExpense(tab === 'kulut' && catKnown(fcat) ? { cat: fcat } : {}) }, '+ Kulu'), el('button', { type: 'button', class: 'btn dup-add', onclick: () => openBill(null) }, '+ Lasku'))),
+          seg,
           tab === 'kulut' ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, ...withIco('file', 'Tuo tiliote (OP, CSV)')) : null,
+          // TA-24: Yhteenveto työpöydällä: vasemmalla kulutuskortti ja tasaus, oikealla Budjetti luokittain
+          tab === 'yhteenveto' ? ((side, budget) => (wide ? el('div', { class: 'grid2 money-cols' }, el('div', { class: 'money-col' }, side), budget) : [...side, budget]))([hero,
           tab === 'yhteenveto' ? bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, ln('scale')),
             // TA-18: suunta sanoin ("on velkaa"), saldo kattaa kaikki tasaamattomat kuukaudet
             // TA-19: tekstin napautus avaa erittelyn (kuka maksoi, osuudet, tasaushistoria)
@@ -3222,8 +3320,8 @@
           // TA-19: tasattu tilanne: erittely ja historia löytyvät yhä (ei velkaa → ohut rivi keltaisen kortin sijaan)
           tab === 'yhteenveto' && !bal.length && MP().people.length > 1 && (MP().expenses || []).some((e) => e.kind === 'settle' || e.shared) ? el('button', { type: 'button', class: 'settle-ok', onclick: openSettleInfo },
             el('span', { 'aria-hidden': 'true' }, ln('scale')), 'Tasan – kukaan ei ole velkaa', el('span', { class: 'chev' }, 'Erittely ›')) : null,
-          tab === 'yhteenveto' && moneyScope() === 'perhe' && MP().people.length < 2 ? el('p', { class: 'sub' }, 'Yhteisten kulujen tasaus näkyy, kun Asetuksissa on vähintään kaksi perheenjäsentä.') : null,
-          tab === 'yhteenveto' ? el('section', { class: 'card', style: 'margin-bottom:10px' },
+          tab === 'yhteenveto' && moneyScope() === 'perhe' && MP().people.length < 2 ? el('p', { class: 'sub' }, 'Yhteisten kulujen tasaus näkyy, kun Asetuksissa on vähintään kaksi perheenjäsentä.') : null],
+          tab === 'yhteenveto' ? el('section', { class: 'card', ...(wide ? {} : { style: 'margin-bottom:10px' }) },
             el('div', { class: 'card-head' }, el('h2', {}, 'Budjetti luokittain'), el('button', { type: 'button', class: 'linkbtn', onclick: openCats }, 'Muokkaa')),
             f.cats.map((c, i) => {
               const sc = exps.filter((e) => e.cat === c.id).reduce((a, e) => a + e.amount, 0), over = c.limit && sc > c.limit;
@@ -3238,10 +3336,8 @@
             // TA-6: poistetun luokan kulut näkyvät omana rivinään, jotta luokkien summa täsmää yläkorttiin
             noCat.length ? el('button', { type: 'button', class: 'mcat mcat-none', title: 'Näytä luokittelemattomat kulut', style: 'width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink)', onclick: () => toCat(NOCAT) },
               el('span', { class: 'ic', 'aria-hidden': 'true' }, ln('tag')), el('b', {}, 'Luokittelematon'),
-              el('span', { class: 'n' }, fmtEur(noCat.reduce((a, e) => a + (e.amount || 0), 0)), el('span', { class: 'chev', 'aria-hidden': 'true' }, '›'))) : null) : null,
-          tab === 'laskut' ? el('section', { class: 'card', style: 'margin-bottom:10px' },
-            el('div', { class: 'card-head' }, el('h2', {}, isCur ? 'Tässä kuussa' : cap(mIn)), el('button', { type: 'button', class: 'linkbtn dup-add', onclick: () => openBill(null) }, '+ Lisää')),
-            ...(() => {
+              el('span', { class: 'n' }, fmtEur(noCat.reduce((a, e) => a + (e.amount || 0), 0)), el('span', { class: 'chev', 'aria-hidden': 'true' }, '›'))) : null) : null) : null,
+          tab === 'laskut' ? (() => {
               const ppl = MP().people, payer = ppl.includes(state.me) ? state.me : ppl[0] || '';
               const billRow = (b, d) => {
                 // TA-8: valitun kuun maksu näkyy vihjeenä; rivillä pikanappi Maksettu (kuten Ylläpidon Tehty)
@@ -3253,19 +3349,25 @@
                   el('span', { class: 'sum' }, fmtEur(b.amount))),
                   proj ? null : el('button', { type: 'button', class: 'done-btn', 'aria-label': `Maksettu: ${b.name} ${fmtEur(b.amount)}`, onclick: () => payBill(b.id, payer, today()) }, 'Maksettu'));
               };
-              if (!bills.length && !paidM.length) return [el('div', { class: 'empty' }, 'Ei vielä laskuja. Lisää toistuvat laskut (vuokra, sähkö, vakuutukset), niin saat muistutuksen ennen eräpäivää.')];
-              return [billsM.length ? billsM.map((x) => billRow(x.b, x.d)) : el('div', { class: 'empty' }, isCur ? 'Ei maksamattomia laskuja tässä kuussa.' : `Ei erääntyviä laskuja ${mIn}.`),
-                billsLater.length ? [el('h3', { class: 'msub' }, billsLater.every((b) => !b.due || b.due > mE) ? 'Myöhemmin' : 'Muut avoimet laskut'), billsLater.map((b) => billRow(b, null))] : null,
-                paidM.length ? [el('h3', { class: 'msub' }, isCur ? 'Maksetut tässä kuussa' : `Maksetut ${mIn}`), paidM.map((e) => el('div', { class: 'mrow mpaid' },
-                  el('button', { type: 'button', class: 'mrow-open', title: 'Muokkaa maksua', onclick: () => openExpense({ ...e, edit: true }) }, dateBadge(e.date, ''),
-                    el('span', { class: 't' }, el('b', {}, e.note || catById(e.cat).name), el('div', {}, dotJoin([`✓ Maksettu ${dmy(e.date)}`, moneyScope() === 'perhe' ? e.payer : '']))),
-                    el('span', { class: 'sum' }, fmtEur(e.amount)))))] : null];
-            })()) : null,
+              const head = (txt, cls = '') => el('div', { class: `card-head${cls}` }, el('h2', {}, txt)), card = (...k) => el('section', { class: 'card', style: 'margin-bottom:10px' }, ...k);
+              const nowH = head(isCur ? 'Tässä kuussa' : cap(mIn));
+              if (!bills.length && !paidM.length) return card(nowH, el('div', { class: 'empty' }, 'Ei vielä laskuja. Lisää toistuvat laskut (vuokra, sähkö, vakuutukset), niin saat muistutuksen ennen eräpäivää.'));
+              const nowRows = billsM.length ? billsM.map((x) => billRow(x.b, x.d)) : el('div', { class: 'empty' }, isCur ? 'Ei maksamattomia laskuja tässä kuussa.' : `Ei erääntyviä laskuja ${mIn}.`);
+              const laterT = billsLater.length ? (billsLater.every((b) => !b.due || b.due > mE) ? 'Myöhemmin' : 'Muut avoimet laskut') : '', paidT = paidM.length ? (isCur ? 'Maksetut tässä kuussa' : `Maksetut ${mIn}`) : '';
+              const laterRows = billsLater.map((b) => billRow(b, null)), paidRows = paidM.map((e) => el('div', { class: 'mrow mpaid' },
+                el('button', { type: 'button', class: 'mrow-open', title: 'Muokkaa maksua', onclick: () => openExpense({ ...e, edit: true }) }, dateBadge(e.date, ''),
+                  el('span', { class: 't' }, el('b', {}, e.note || catById(e.cat).name), el('div', {}, dotJoin([`✓ Maksettu ${dmy(e.date)}`, moneyScope() === 'perhe' ? e.payer : '']))),
+                  el('span', { class: 'sum' }, fmtEur(e.amount)))));
+              // TA-24: työpöydällä Tässä kuussa vasemmalla, Myöhemmin ja maksetut oikealla omana korttinaan; puhelimella yksi kortti kuten ennen
+              if (!wide || (!laterT && !paidT)) return card(nowH, nowRows, laterT ? [el('h3', { class: 'msub' }, laterT), laterRows] : null, paidT ? [el('h3', { class: 'msub' }, paidT), paidRows] : null);
+              return el('div', { class: 'grid2 money-cols' }, el('section', { class: 'card' }, nowH, nowRows),
+                el('section', { class: 'card' }, laterT ? [head(laterT), laterRows] : null, paidT ? [head(paidT, laterT ? ' money-sub2' : ''), paidRows] : null));
+            })() : null,
           tab === 'kulut' ? el('section', { class: 'card' },
-            el('div', { class: 'card-head' }, el('h2', {}, isCur ? 'Tämän kuun kulut' : 'Kuun kulut'), el('button', { type: 'button', class: 'linkbtn dup-add', onclick: () => openExpense(catKnown(fcat) ? { cat: fcat } : {}) }, '+ Kulu')),
+            el('div', { class: 'card-head' }, el('h2', {}, isCur ? 'Tämän kuun kulut' : 'Kuun kulut')),
             // TA-20/TA-25: luokkasuodatin siruna listan yläpuolella
             list.length || fcat ? el('div', { class: 'mfilter' }, fcat
-              ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': 'true', 'aria-label': `Poista suodatus: ${fcat === NOCAT ? 'Luokittelematon' : catById(fcat).name}`, onclick: () => { ui.moneyCat = null; render(); } }, `${fcat === NOCAT ? 'Luokittelematon' : `${catById(fcat).emoji} ${catById(fcat).name}`} ×`)
+              ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': 'true', 'aria-label': `Poista suodatus: ${fcat === NOCAT ? 'Luokittelematon' : catById(fcat).name}`, onclick: () => { ui.moneyCat = null; render(); } }, fcat === NOCAT ? 'Luokittelematon ×' : [catIco(catById(fcat)), ' ', `${catById(fcat).name} ×`])
               : el('button', { type: 'button', class: 'cs-chip', onclick: () => pickMoneyCat(noCat.length > 0) }, 'Kaikki luokat ▾')) : null,
             rows.length ? rows.map((e) => {
               // TA-19: tasaus omana rivityyppinään (ei budjettiin)
@@ -3299,7 +3401,7 @@
           drawAmount();
         };
         const catBox = el('div', { class: 'cs', role: 'group', 'aria-label': 'Luokka' });
-        const drawCats = () => catBox.replaceChildren(...f.cats.map((c) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(c.id === cat), onclick: () => { cat = c.id; drawCats(); } }, `${c.emoji} ${c.name}`)));
+        const drawCats = () => catBox.replaceChildren(...f.cats.map((c) => el('button', { type: 'button', class: 'cs-chip cat-chip', 'aria-pressed': String(c.id === cat), onclick: () => { cat = c.id; drawCats(); } }, catLabel(c))));
         const payBox = el('div', { class: 'cs', role: 'group', 'aria-label': 'Kuka maksoi' });
         const drawPay = () => payBox.replaceChildren(...ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(p === payer), onclick: () => { payer = p; drawPay(); } }, p)));
         const shared = el('input', { type: 'checkbox', checked: pre.shared ?? ppl.length > 1 });
@@ -3338,7 +3440,7 @@
         // TA-23: kuvake napautettavana siruna (valinta omassa ikkunassa), nimi muokattavana kenttänä
         const pickEmoji = (r) => {
           fill($('pkBody'), el('div', { class: 'pk-head' }, el('h2', {}, `Kuvake: ${r.name || 'uusi luokka'}`), el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Sulje')),
-            el('div', { class: 'cs emo', role: 'group', 'aria-label': 'Kuvake' }, CAT_EMOJI.map((x) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(x === r.emoji), 'aria-label': x, onclick: () => { r.emoji = x; $('pkDlg').close(); draw(); } }, x))));
+            el('div', { class: 'cs emo', role: 'group', 'aria-label': 'Kuvake' }, CAT_EMOJI.map((x) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(x === r.emoji), 'aria-label': x, onclick: () => { r.emoji = x; $('pkDlg').close(); draw(); } }, emoIco(x) ? ln(emoIco(x)) : x))));
           $('pkDlg').showModal();
         };
         // TA-6: poistettavan luokan kulut siirretään valittuun luokkaan tallennettaessa (siirrot järjestyksessä)
@@ -3350,7 +3452,7 @@
           const others = rows.filter((x) => x !== r);
           fill($('pkBody'), el('h2', {}, `Poistetaanko ${r.name || 'luokka'}?`),
             el('p', { class: 'sub', id: 'catMoveQ', style: 'margin:0' }, `Luokassa on ${own.length} ${own.length === 1 ? 'kulu' : 'kulua'} (${fmtEur(own.reduce((a, e) => a + (e.amount || 0), 0))}).${others.length ? ' Siirrä kulut luokkaan:' : ' Kulut jäävät luokittelemattomiksi.'}`),
-            others.length ? el('div', { class: 'cs', role: 'group', 'aria-labelledby': 'catMoveQ' }, others.map((o) => el('button', { type: 'button', class: 'cs-chip', onclick: () => { moves.push([r.id, o.id]); $('pkDlg').close(); drop(); } }, `${o.emoji} ${o.name}`))) : null,
+            others.length ? el('div', { class: 'cs', role: 'group', 'aria-labelledby': 'catMoveQ' }, others.map((o) => el('button', { type: 'button', class: 'cs-chip cat-chip', onclick: () => { moves.push([r.id, o.id]); $('pkDlg').close(); drop(); } }, catLabel(o)))) : null,
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Peruuta'),
               el('button', { type: 'button', class: 'btn danger', onclick: () => { $('pkDlg').close(); drop(); } }, 'Poista siirtämättä')));
           $('pkDlg').showModal();
@@ -3358,10 +3460,10 @@
         let newRow = { name: '', emoji: CAT_EMOJI[0] };   // TA-23: uuden luokan kuvake siruna (ei natiivia valikkoa)
         const draw = () => {
           const name = el('input', { type: 'text', maxlength: 24, placeholder: 'Uusi luokka', 'aria-label': 'Uuden luokan nimi', value: newRow.name, oninput: (e) => { newRow.name = e.target.value; } });
-          const em = el('button', { type: 'button', class: 'cs-chip', 'aria-label': `Uuden luokan kuvake: ${newRow.emoji}`, onclick: () => pickEmoji(newRow) }, newRow.emoji);
+          const em = el('button', { type: 'button', class: 'cs-chip cat-emo-new', 'aria-label': `Uuden luokan kuvake: ${newRow.emoji}`, onclick: () => pickEmoji(newRow) }, catIco(newRow));
           fill($('xBody'), el('h2', {}, 'Budjetti luokittain'),
             el('p', { class: 'sub', style: 'margin:0' }, 'Kuukausibudjetti euroina. Yhteensä ' + fmtEur(rows.reduce((a, r) => a + parseEur(r.eur), 0)) + '.'),
-            rows.map((r) => el('div', { class: 'mrow cat-row' }, el('button', { type: 'button', class: 'ic cat-emo', 'aria-label': `Vaihda kuvake: ${r.name}`, onclick: () => pickEmoji(r) }, r.emoji),
+            rows.map((r) => el('div', { class: 'mrow cat-row' }, el('button', { type: 'button', class: 'ic cat-emo', 'aria-label': `Vaihda kuvake: ${r.name}`, onclick: () => pickEmoji(r) }, catIco(r)),
               el('span', { class: 't' }, el('input', { type: 'text', maxlength: 24, value: r.name, 'aria-label': 'Luokan nimi', oninput: (e) => { r.name = e.target.value; } }),
                 el('div', {}, `käytetty ${fmtEur(exps.filter((e) => effCat(e.cat) === r.id).reduce((a, e) => a + (e.amount || 0), 0))}`)),
               el('input', { type: 'text', inputmode: 'decimal', value: r.eur, 'aria-label': `${r.name} budjetti euroina`, placeholder: '0', style: 'width:76px;text-align:right', oninput: (e) => { r.eur = e.target.value; } }),
@@ -3387,7 +3489,7 @@
         const due = el('input', { type: 'date', value: b ? b.due : today(), 'aria-label': 'Eräpäivä' });
         const repF = repField(b ? getRep(b) : { unit: 'month', n: 1 }, { noneHint: 'poistuu, kun merkitset maksetuksi', days: false, noDaily: true, next: () => due.value });
         due.addEventListener('change', () => repF.redraw());
-        const cat = el('select', { 'aria-label': 'Luokka' }, f.cats.map((c) => el('option', { value: c.id, selected: (b ? b.cat : (f.cats.find((x) => x.id === 'asuminen') || f.cats[0]).id) === c.id }, `${c.emoji} ${c.name}`)));
+        const cat = el('select', { 'aria-label': 'Luokka' }, f.cats.map((c) => el('option', { value: c.id, 'data-ico': emoIco(c.emoji) || CAT_ICON[c.id] || 'tag', selected: (b ? b.cat : (f.cats.find((x) => x.id === 'asuminen') || f.cats[0]).id) === c.id }, c.name)));
         const remind = el('select', { 'aria-label': 'Muistutus puhelimeen' }, [['', 'Ei muistutusta'], ['0', 'Eräpäivänä'], ['1', '1 pv ennen'], ['2', '2 pv ennen'], ['7', 'Viikkoa ennen']].map(([v, n]) => el('option', { value: v, selected: String(b ? (b.remind ?? '') : '2') === v }, n)));
         const shared = el('input', { type: 'checkbox', checked: b ? !!b.shared : ppl.length > 1 });
         // TA-15: uuden laskun luokka arvataan nimestä, kunnes käyttäjä valitsee luokan itse
@@ -3538,18 +3640,21 @@
           fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? 'Tiliote omaan talouteen' : 'Tiliote yhteiseen talouteen'),
             el('p', { class: 'sub', style: 'margin:0' }, `${items.length} menoa${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${skippedIn} tuloa ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
             ppl.length ? el('div', { class: 'cs', role: 'group', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
-            el('div', { style: 'display:grid;grid-auto-rows:max-content;max-height:48vh;overflow-y:auto' }, items.length ? items.map((r) => { const c = catById(r.cat);
-              return el('div', { class: 'mrow', style: r.on ? '' : 'opacity:.45' },
-                el('input', { type: 'checkbox', checked: r.on, 'aria-label': `Tuo ${r.payee}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
-                el('span', { class: 't' }, el('b', {}, r.payee || r.desc || 'Tuntematon'),
-                  el('div', {}, `${parse(r.date).getDate()}.${parse(r.date).getMonth() + 1}.`, ' · ',
-                    el('button', { type: 'button', class: 'linkbtn', onclick: () => chooseCat(r, draw) }, `${c.name} ▾`), ' · ',
-                    moneyScope() === 'perhe' ? el('button', { type: 'button', class: 'linkbtn', style: 'color:var(--muted)', 'aria-pressed': String(!!r.shared), 'aria-label': `Yhteinen kulu: ${r.payee || 'rivi'}`, onclick: () => { r.shared = !r.shared; draw(); } }, r.shared ? 'jaettu' : 'oma') : null,
-                    // YL-12: käsin kuitattu lasku voidaan perua napautuksella
-                    r.bill ? (r.billManual ? el('button', { type: 'button', class: 'linkbtn', style: 'margin-left:6px;color:var(--t-green)', 'aria-pressed': 'true', 'aria-label': `Peru laskun ${r.bill.name} kuittaus`, onclick: () => { r.bill = null; r.billManual = false; draw(); } }, `✓ lasku ${r.bill.name}`)
-                      : el('span', { style: 'color:var(--t-green);font-weight:700' }, ` · ✓ lasku ${r.bill.name}`))
-                      : el('button', { type: 'button', class: 'linkbtn', style: `margin-left:6px;color:${r.newBill ? 'var(--t-green)' : 'var(--muted)'}`, 'aria-pressed': String(!!r.newBill), onclick: () => billChoice(r, draw) }, r.newBill ? '✓ toistuva lasku' : '+ toistuva lasku'))),
-                el('span', { class: 'sum' }, fmtEur(-r.amount)));
+            // YL-11: rivi = ruksi + nimi / päivä + summa / valinnat siruina omalla rivillään
+            el('div', { class: 'imp-list' }, items.length ? items.map((r) => { const c = catById(r.cat), name = r.payee || r.desc || 'Tuntematon';
+              return el('div', { class: `imp-row${r.on ? '' : ' off'}` },
+                el('input', { type: 'checkbox', checked: r.on, 'aria-label': `Tuo ${name}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
+                el('b', { class: 'imp-name' }, name),
+                el('span', { class: 'imp-date' }, dmy(r.date)),
+                el('span', { class: 'imp-sum' }, fmtEur(-r.amount)),
+                el('div', { class: 'imp-chips', role: 'group', 'aria-label': `Valinnat: ${name}` },
+                  el('button', { type: 'button', class: 'cs-chip', 'aria-label': `Luokka: ${c.name}. Vaihda`, onclick: () => chooseCat(r, draw) }, catIco(c), c.name, el('span', { class: 'imp-caret', 'aria-hidden': 'true' }, '▾')),
+                  moneyScope() === 'perhe' ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!!r.shared), 'aria-label': `Jaettu kulu: ${name}`, onclick: () => { r.shared = !r.shared; draw(); } }, r.shared ? '✓ Jaettu' : 'Jaettu') : null,
+                  // YL-12: automaattisesti tunnistettu lasku näkyy kuittausmerkkinä; käsin kuitattu on peruttavissa
+                  r.bill ? (r.billManual
+                    ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': 'true', 'aria-label': `Peru laskun ${r.bill.name} kuittaus`, onclick: () => { r.bill = null; r.billManual = false; draw(); } }, `✓ Lasku: ${r.bill.name}`)
+                    : el('span', { class: 'imp-billok' }, `✓ Kuittaa laskun ${r.bill.name}`))
+                    : el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!!r.newBill), onclick: () => billChoice(r, draw) }, r.newBill ? '✓ Toistuva lasku' : 'Tee toistuva lasku')));
             }) : el('div', { class: 'empty' }, 'Kaikki tiedoston menot on jo tuotu.')),
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
               el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !sel.length, onclick: () => doImport(sel, payer) }, `Tuo ${sel.length} · ${fmtEur(sum)}`)));
@@ -3558,7 +3663,7 @@
       }
       function chooseCat(r, redraw) {
         fill($('pkBody'), el('h2', {}, r.payee || 'Luokka'),
-          el('div', { class: 'cs' }, finance().cats.map((c) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(c.id === r.cat), onclick: () => { r.cat = c.id; r.catSet = true; $('pkDlg').close(); redraw(); } }, `${c.emoji} ${c.name}`))));
+          el('div', { class: 'cs' }, finance().cats.map((c) => el('button', { type: 'button', class: 'cs-chip cat-chip', 'aria-pressed': String(c.id === r.cat), onclick: () => { r.cat = c.id; r.catSet = true; $('pkDlg').close(); redraw(); } }, catLabel(c)))));
         $('pkDlg').showModal();
       }
       // YL-12: "+ toistuva lasku": jos yksi olemassa oleva lasku osuu summalla ja päivällä, tarjotaan sen kuittausta (ei tuplakirjausta)
@@ -3871,7 +3976,7 @@
         };
         const hl = (c && c.hist) || [];
         fill($('xBody'), el('h2', {}, c ? c.title : group === 'dog' ? `Uusi terveystehtävä · ${pet ? pet.name : petKind()[1]}` : 'Uusi ylläpitotehtävä'),
-          c && c.done ? el('p', { class: 'hint care-donehint' }, `${doneVerb(group, c)} ${fyDate(c.done)}. Tehtävä on Tehdyt-listassa.`) : null,
+          c && c.done ? el('p', { class: 'hint care-donehint' }, `${doneVerb(group, c)} ${fyDate(c.done)} – tehtävä on Tehdyt-listassa.`) : null,
           el('label', { class: 'field' }, 'Tehtävä', title), el('label', { class: 'field' }, 'Seuraavan kerran', due), repF.el, who,
           el('label', { class: 'field' }, 'Viimeksi tehty', last),
           hl.length ? el('div', { class: 'field care-histbox' }, `Historia (${hl.length})`, el('div', { class: 'care-hist' }, hl.map((h) => el('span', {}, dotJoin([`${dmy(h.d)}${parse(h.d).getFullYear()}`, h.by]))))) : null,
@@ -4080,7 +4185,7 @@
         const mon = monday(ui.selected), t = today();
         const days = WD.map((w, i) => addDays(mon, i));
         const planDays = days.filter((d) => d >= t && mealRecipes(d).length), planned = planDays.flatMap(mealRecipes);   // RU-12: vain tulevat päivät; RL-1: päivän kaikki reseptit
-        const free = days.filter((d) => d >= t && !hasMeal(d));
+        const free = days.filter((d) => d >= t && !isLocked(d) && !hasMeal(d));   // JK-13: sama laskenta kuin arvontaikkunassa
         return el('section', { class: 'card' },
           // TA-14: viikon siirto on sivun otsikkorivillä (viewMeals)
           el('div', { class: 'row2', style: 'margin-bottom:8px' },
@@ -4088,14 +4193,20 @@
             ...withIco('dice', `Arvonta${free.length ? ` (${free.length})` : ''}`)) : null,
           planned.length ? el('button', { type: 'button', class: 'btn primary', 'aria-label': `Ainekset listalle: ${planDays.length} ${planDays.length === 1 ? 'päivä' : 'päivää'}`, title: 'Lisää tämän päivän ja tulevien päivien ainekset kauppalistalle', onclick: () => {
             const times = new Map(); planned.forEach((r) => times.set(r, (times.get(r) || 0) + 1));   // sama resepti kahdesti = tuplamäärä
-            let n = 0; times.forEach((k, r) => { n += addRecipeToList(r, (r.servings || 4) * k); }); commit(); toast(`${times.size} reseptin ainekset (${n}) lisätty kauppalistalle`);
+            // JK-7: listalla jo oleva resepti säilyttää suuremman annosmäärän (käyttäjän säätö ei nollaudu)
+            let n = 0, nNew = 0, nOld = 0;
+            times.forEach((k, r) => { const want = (r.servings || 4) * k, had = listServ(r.id);
+              if (had) { nOld++; if (want > had) addRecipeToList(r, want); } else { nNew++; n += addRecipeToList(r, want); } });
+            commit();
+            const tNew = nNew ? `${nNew} ${nNew === 1 ? 'uusi resepti' : 'uutta reseptiä'} lisätty kauppalistalle (${n} ainesta)` : 'Ei uusia reseptejä';
+            toast(nOld ? `${tNew}, ${nOld} oli jo listalla` : tNew);
           } }, ...withIco('cart', `Ainekset (${planDays.length} pv)`)) : null),   // lyhyt teksti mahtuu 360 px:iin
           el('div', { class: 'meals' }, days.map((d, i) => {
             const txt = mealLabel(d, true);
             const lk = d >= t && isLocked(d), lbl = `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`;   // RL-2
             // RL-3: lukitus suoraan viikon päivästä (vain tulevat päivät; menneet eivät muutu arvonnassa muutenkaan)
             const lockBtn = d >= t ? el('button', { type: 'button', class: `meal-lockbtn${lk ? ' on' : ''}`, 'aria-pressed': String(lk), 'aria-label': `${lk ? 'Avaa arvonnan lukitus' : 'Lukitse arvonnassa'}: ${lbl}`, title: lk ? 'Lukittu: arvonta ei muuta tätä päivää' : 'Lukitse: arvonta ei muuta tätä päivää',
-              onclick: () => { setLock(d, !lk); render(); toast(lk ? `${lbl} avattu: arvonta voi vaihtaa ruoan.` : `${lbl} lukittu: arvonta ei muuta tätä päivää.`); } }, lk ? '🔒' : '🔓') : el('span', { 'aria-hidden': 'true' });
+              onclick: () => { setLock(d, !lk); render(); toast(lk ? `${lbl} avattu: arvonta voi vaihtaa ruoan.` : `${lbl} lukittu: arvonta ei muuta tätä päivää.`); } }, ln(lk ? 'lock' : 'unlock')) : el('span', { 'aria-hidden': 'true' });
             return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, lbl),
               el('button', { type: 'button', class: `mealbtn${txt ? '' : ' empty'}`, 'aria-label': `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.: ${txt || 'ei valittu'}${lk ? ' (lukittu arvonnassa)' : ''}`, onclick: () => pickMeal(d) }, txt || '+ Valitse ruoka'), lockBtn);
           })));
@@ -4139,21 +4250,21 @@
         if (n) commit();
         return n;
       }
+      // JK-2: arvontalistan luvut, esim. "9/12 reseptiä · 2 yhdistelmää"
+      function drawPoolCount() {
+        const ids = new Set(drawPool()), cs = drawCombos(), nR = sp().recipes.filter((r) => ids.has(r.id)).length, nC = cs.filter((c) => ids.has('combo:' + c.id)).length;
+        return `${nR}/${sp().recipes.length} reseptiä${cs.length ? ` · ${nC < cs.length ? `${nC}/${cs.length}` : nC} ${cs.length === 1 && nC === 1 ? 'yhdistelmä' : 'yhdistelmää'}` : ''}`;
+      }
+      // JK-2: pääikkunassa arvontanapit, lukitusrivit ja yksi rivi, joka avaa arvontalistan omaan lehteen (openDrawPool)
       function openDraw(days) {
         const draw = () => {
-          const ids = new Set(drawPool()), t = today(), combos = drawCombos(), nItems = drawItems().length;
-          const nRec = sp().recipes.filter((r) => ids.has(r.id)).length, nCombo = combos.filter((c) => ids.has('combo:' + c.id)).length;
+          const t = today(), nItems = drawItems().length;
           const free = days.filter((d) => d >= t && !isLocked(d) && !hasMeal(d)).length, left = days.filter((d) => d >= t && !isLocked(d)).length;
           const fut = days.filter((d) => d >= t), nLock = fut.filter(isLocked).length;
           const dayRow = (d) => { const on = isLocked(d), txt = mealLabel(d, true), lbl = `${WD[wdIdx(d)]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`;
             return el('div', { class: `draw-day${on ? ' on' : ''}` }, el('span', { class: 'txt' }, el('b', {}, lbl), el('span', { class: 'meta' }, txt || 'ei ruokaa')),
-              el('button', { type: 'button', class: 'btn draw-lock', 'aria-pressed': String(on), 'aria-label': `${on ? 'Avaa lukitus' : 'Lukitse'}: ${lbl}`, onclick: () => { setLock(d, !on); draw(); } }, on ? '🔒 Lukittu' : '🔓 Lukitse')); };
-          const setPool = (list) => { sp().drawPool = list; save(); draw(); };
-          const cKeys = combos.map((c) => 'combo:' + c.id);
-          // ikkunan päällä Kumoa-toast ei ole painettavissa → poisto vahvistetaan
-          const delCombo = (c) => confirmDlg(`Poistetaanko yhdistelmä ${c.name}?`, 'Reseptit säilyvät, vain yhdistelmä poistuu arvonnasta.', 'Poista', () => {
-            sp().drawCombos = drawCombos().filter((x) => x.id !== c.id); sp().drawPool = drawPool().filter((x) => x !== 'combo:' + c.id); save(); draw(); toast(`Yhdistelmä poistettu: ${c.name}`); });
-          const recs = sp().recipes.slice().sort((a, b) => (isMainDish(b) - isMainDish(a)) || (a.folder || '').localeCompare(b.folder || '', 'fi') || a.name.localeCompare(b.name, 'fi'));
+              // JK-3: piirron jälkeen vieritys ja fokus palautetaan samaan lukkonappiin
+              el('button', { type: 'button', class: 'btn draw-lock', 'data-day': d, 'aria-pressed': String(on), 'aria-label': `${on ? 'Avaa lukitus' : 'Lukitse'}: ${lbl}`, onclick: () => { const y = $('xDlg').scrollTop; setLock(d, !on); draw(); $('xDlg').scrollTop = y; $('xBody').querySelector(`.draw-lock[data-day="${d}"]`)?.focus(); } }, ln(on ? 'lock' : 'unlock'), on ? 'Lukittu' : 'Lukitse')); };
           const run = (replace) => {
             let n = 0;
             // RU-3: uudelleenarvonta korvaa suunnitellut ruoat → Kumoa-toast
@@ -4162,48 +4273,88 @@
             $('xDlg').close(); render();
             if (!replace || !n) toast(n ? `Arvottiin ruoka ${n} päivälle. Napauta päivää vaihtaaksesi tai lisätäksesi toisen ruoan.` : 'Arvottavia päiviä tai ruokia ei ollut.');
           };
-          const toggle = (key) => (e) => { const l = drawPool().filter((x) => x !== key); if (e.target.checked) l.push(key); setPool(l); };
           fill($('xBody'), el('h2', {}, ln('dice'), ' Viikon arvonta'),
-            el('p', { class: 'sub', style: 'margin:0' }, `Arvonnassa ovat mukana vain valitut ruoat (${nRec}/${sp().recipes.length}${combos.length ? `, yhdistelmiä ${nCombo}/${combos.length}` : ''}). Menneet päivät eivät muutu.`),
+            el('p', { class: 'sub', style: 'margin:0' }, 'Menneet ja lukitut päivät eivät muutu.'),
             el('div', { class: 'actions', style: 'justify-content:stretch;flex-wrap:wrap' },
               el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !free || !nItems, onclick: () => run(false) }, `Arvo tyhjät päivät (${free})`),
               el('button', { type: 'button', class: 'btn', style: 'flex:1', disabled: !left || !nItems, onclick: () => run(true) }, nLock ? `Arvo muut uudelleen (${left})` : 'Arvo koko viikko uudelleen')),
             fut.length ? el('div', { class: 'kicker', style: 'margin:6px 0 0' }, `Lukitse päivä, jota arvonta ei muuta${nLock ? ` · lukittu ${nLock}` : ''}`) : null,
             fut.length ? el('div', { class: 'draw-days' }, fut.map(dayRow)) : null,
-            el('div', { class: 'card-head', style: 'margin:6px 0 0' }, el('div', { class: 'kicker' }, 'Arvontaan kuuluvat ruoat'),
-              el('span', { style: 'display:flex;gap:12px' },
-                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.map((r) => r.id), ...cKeys]) }, 'Kaikki'),
-                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.filter(isMainDish).map((r) => r.id), ...cKeys]) }, 'Pääruoat'),
-                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([]) }, 'Ei mitään'))),
-            el('div', { class: 'draw-list', style: 'display:grid;grid-auto-rows:max-content;max-height:34vh;overflow-y:auto' },
-              // RL-1: yhdistelmät listan alussa; poisto ×-napista
-              combos.map((c) => el('div', { class: 'draw-combo' }, el('label', { class: 'check' },
-                el('input', { type: 'checkbox', checked: ids.has('combo:' + c.id), onchange: toggle('combo:' + c.id) }),
-                el('span', { class: 'txt' }, `${comboRecipes(c).map((r) => r.emoji || '🍽️').slice(0, 3).join('')} ${c.name}`, el('div', { class: 'meta' }, `Yhdistelmä · ${comboRecipes(c).map((r) => r.name).join(' + ') || 'reseptit poistettu'}`))),
-                el('button', { type: 'button', class: 'btn round', 'aria-label': `Poista yhdistelmä: ${c.name}`, title: 'Poista yhdistelmä', onclick: () => delCombo(c) }, '×'))),
-              el('button', { type: 'button', class: 'mealbtn empty draw-newcombo', onclick: () => openCombo(draw) }, '+ Uusi yhdistelmä'),
-              recs.map((r) => el('label', { class: 'check' },
-              el('input', { type: 'checkbox', checked: ids.has(r.id), onchange: toggle(r.id) }),
-              el('span', { class: 'txt' }, `${r.emoji || '🍽️'} ${r.name}`, el('div', { class: 'meta' }, r.folder || ''))))),
+            el('button', { type: 'button', class: 'mealbtn draw-poolrow', 'aria-haspopup': 'dialog', onclick: () => openDrawPool() },
+              el('span', { class: 'txt' }, 'Arvontaan kuuluvat ruoat', el('small', {}, drawPoolCount())), el('span', { class: 'draw-chev', 'aria-hidden': 'true' }, '›')),
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); render(); } }, 'Sulje')));
         };
+        // lehden (pkDlg) sulkeuduttua luvut päivitetään ja fokus palaa riville
+        const onPk = () => { if (!$('xDlg').open || $('pkDlg').open) return; draw(); $('xBody').querySelector('.draw-poolrow')?.focus(); };
+        $('pkDlg').addEventListener('close', onPk);
+        $('xDlg').addEventListener('close', () => $('pkDlg').removeEventListener('close', onPk), { once: true });
         draw(); $('xDlg').showModal();
+      }
+      // JK-2/JK-3: arvontalista omassa lehdessä: yhdistelmät + reseptit yhdessä vierityksessä, Kaikki/Pääruoat/Ei mitään ylhäällä.
+      // Valinta päivittää vain luvut ja ruudut (ei uudelleenpiirtoa → vieritys ja fokus säilyvät).
+      function openDrawPool(scroll, focus) {   // focus = valitsin, johon fokus palaa (yhdistelmäikkunasta)
+        const d = $('pkDlg'), cnt = el('span', { class: 'draw-count', 'aria-live': 'polite' }, drawPoolCount());
+        const sync = () => { const ids = new Set(drawPool()); cnt.textContent = drawPoolCount(); list.querySelectorAll('input[data-key]').forEach((i) => { i.checked = ids.has(i.dataset.key); }); };
+        const setPool = (l) => { sp().drawPool = l; save(); sync(); };
+        const toggle = (key) => (e) => { const l = drawPool().filter((x) => x !== key); if (e.target.checked) l.push(key); setPool(l); };
+        const cKeys = () => drawCombos().map((c) => 'combo:' + c.id);
+        // RL-1: yhdistelmät listan alussa; poisto ×-napista, vahvistus rivin sisällä (Kumoa-toast ei ole painettavissa ikkunan päällä)
+        const comboRow = (c) => el('div', { class: 'draw-combo', 'data-id': c.id }, el('label', { class: 'check' },
+          el('input', { type: 'checkbox', 'data-key': 'combo:' + c.id, checked: drawPool().includes('combo:' + c.id), onchange: toggle('combo:' + c.id) }),
+          el('span', { class: 'txt' }, `${comboRecipes(c).map((r) => r.emoji || '🍽️').slice(0, 3).join('')} ${c.name}`, el('div', { class: 'meta' }, `Yhdistelmä · ${comboRecipes(c).map((r) => r.name).join(' + ') || 'reseptit poistettu'}`))),
+          el('button', { type: 'button', class: 'btn round', 'aria-label': `Poista yhdistelmä: ${c.name}`, title: 'Poista yhdistelmä', onclick: (e) => askDel(c.id, e.currentTarget.closest('.draw-combo')) }, '×'));
+        const askDel = (id, row) => {
+          const c = drawCombos().find((x) => x.id === id);
+          if (!c) { row.remove(); sync(); return; }
+          const no = el('button', { type: 'button', class: 'btn', onclick: () => { const r = comboRow(c); row.replaceWith(r); r.querySelector('.btn.round').focus(); } }, 'Peruuta');
+          const yes = el('button', { type: 'button', class: 'btn danger', 'data-confirm': 'ok', onclick: () => {
+            sp().drawCombos = drawCombos().filter((x) => x.id !== id); sp().drawPool = drawPool().filter((x) => x !== 'combo:' + id); save();
+            const nx = row.nextElementSibling; row.remove(); sync();
+            (nx && (nx.matches('button') ? nx : nx.querySelector('input')))?.focus(); toast(`Yhdistelmä poistettu: ${c.name}`);
+          } }, 'Poista');
+          row.classList.add('ask');
+          row.replaceChildren(el('span', { class: 'txt', role: 'alert' }, `Poistetaanko yhdistelmä ${c.name}?`, el('div', { class: 'meta' }, 'Reseptit säilyvät, vain yhdistelmä poistuu arvonnasta.')), el('span', { class: 'draw-ask' }, no, yes));
+          no.focus();
+        };
+        const recs = sp().recipes.slice().sort((a, b) => (isMainDish(b) - isMainDish(a)) || (a.folder || '').localeCompare(b.folder || '', 'fi') || a.name.localeCompare(b.name, 'fi'));
+        const ids = new Set(drawPool());
+        const list = el('div', { class: 'draw-list' }, drawCombos().map(comboRow),
+          // uusi yhdistelmä avautuu samaan lehteen; Tallenna/Peruuta palaa listaan
+          el('button', { type: 'button', class: 'mealbtn empty draw-newcombo', onclick: () => { const top = d.scrollTop; openCombo((c) => openDrawPool(0, `input[data-key="combo:${c.id}"]`), () => openDrawPool(top, '.draw-newcombo')); } }, '+ Uusi yhdistelmä'),
+          recs.map((r) => el('label', { class: 'check' },
+            el('input', { type: 'checkbox', 'data-key': r.id, checked: ids.has(r.id), onchange: toggle(r.id) }),
+            el('span', { class: 'txt' }, `${r.emoji || '🍽️'} ${r.name}`, el('div', { class: 'meta' }, r.folder || '')))));
+        fill($('pkBody'), el('div', { class: 'draw-sheet' },
+          el('div', { class: 'draw-sheet-top' },
+            el('div', { class: 'pk-head' }, el('h2', {}, 'Arvontaan kuuluvat ruoat'), el('button', { type: 'button', class: 'btn primary', onclick: () => d.close() }, 'Valmis')),
+            el('div', { class: 'draw-sheet-bar' }, cnt, el('span', { class: 'draw-links' },
+              el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.map((r) => r.id), ...cKeys()]) }, 'Kaikki'),
+              el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.filter(isMainDish).map((r) => r.id), ...cKeys()]) }, 'Pääruoat'),
+              el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([]) }, 'Ei mitään')))),
+          list));
+        if (!d.open) d.showModal();
+        d.scrollTop = scroll || 0;
+        if (focus) $('pkBody').querySelector(focus)?.focus({ preventScroll: true });
       }
       // RL-1: päivän ruoat siruina (napautus poistaa); tyhjä päivä: valinta asettaa ja sulkee; muuten "+ Lisää toinen ruoka" lisää
       function pickMeal(d) {
-        let adding = false;
+        let adding = false, gone = null;   // JK-6: gone = { x, i } viimeksi poistettu ruoka, kumotaan ikkunan sisällä
         const q = el('input', { type: 'text', placeholder: 'Hae reseptiä', 'aria-label': 'Hae reseptiä', class: 'c-srch', style: 'width:100%;box-sizing:border-box' });
         const own = el('input', { type: 'text', maxlength: 60, placeholder: 'Oma ruoka, esim. pizza', 'aria-label': 'Oma ruoka' });
         const list = el('div', { style: 'display:grid;grid-auto-rows:max-content;gap:6px;max-height:46vh;overflow-y:auto' });
         const set = (r, txt) => {   // lisää päivän nykyisten ruokien perään (tyhjällä päivällä = asettaa)
-          const its = mealItems(d);
+          const its = mealItems(d), first = !its.length && !adding && !gone;
           if (r ? !its.some((x) => x.id === r.id) : txt) setMealItems(d, [...its, r ? { id: r.id, r, name: r.name } : { txt, name: txt }]);
-          $('xDlg').close(); commit();
+          // JK-8: tyhjän päivän ensimmäinen valinta sulkee; lisäystilassa ikkuna pysyy auki (Valmis sulkee)
+          if (first) { $('xDlg').close(); commit(); return; }
+          if (!r) { own.value = ''; saveOwn.hidden = true; }
+          gone = null; adding = true; commit(); draw(); $('xDlg').focus();
         };
         const drawList = () => {
           const s0 = q.value.trim().toLowerCase(), on = new Set(mealIds(d));
           const rs = sp().recipes.filter((r) => !s0 || r.name.toLowerCase().includes(s0) || (r.folder || '').toLowerCase().includes(s0)).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
-          list.replaceChildren(...(rs.length ? rs.map((r) => el('button', { type: 'button', class: `mealbtn${on.has(r.id) ? ' cur' : ''}`, 'aria-current': on.has(r.id) ? 'true' : null, onclick: () => set(r) },
+          // JK-8: valitun (✓) rivin napautus poistaa valinnan
+          list.replaceChildren(...(rs.length ? rs.map((r) => el('button', { type: 'button', class: `mealbtn${on.has(r.id) ? ' cur' : ''}`, 'aria-current': on.has(r.id) ? 'true' : null, title: on.has(r.id) ? 'Poista päivältä' : null, onclick: () => { const x = on.has(r.id) && mealItems(d).find((y) => y.id === r.id); if (x) remove(x); else set(r); } },
             on.has(r.id) ? el('span', { class: 'c-cur-ok', 'aria-hidden': 'true' }, '✓') : null, `${r.emoji || '🍽️'} ${r.name}`, el('small', {}, [r.folder, r.time ? `${r.time} min` : ''].filter(Boolean).join(' · '))))
             : [el('div', { class: 'empty' }, sp().recipes.length ? 'Ei osumia.' : 'Reseptikansio on tyhjä.')]));
         };
@@ -4212,20 +4363,37 @@
         // RU-1: Sulje on toissijainen; kun omassa ruoassa on tekstiä, pääpainike on Tallenna (ei hukkaa kirjoitettua)
         const saveOwn = el('button', { type: 'button', class: 'btn primary', hidden: true, onclick: () => set(null, own.value.trim()) }, 'Tallenna');
         own.addEventListener('input', () => { saveOwn.hidden = !own.value.trim(); });
+        // JK-6: poisto näyttää ikkunan sisäisen Kumoa-rivin (#toast on inertti modaalin aikana)
+        const remove = (x) => {
+          const cur = mealItems(d), i = cur.findIndex((y) => (x.id ? y.id === x.id : !y.id && y.name === x.name));
+          if (i < 0) return;
+          gone = { x: cur[i], i };
+          setMealItems(d, cur.filter((_, k) => k !== i)); commit(); draw(); $('mealUndo')?.focus();
+        };
+        const undo = () => {
+          if (!gone) return;
+          const cur = mealItems(d), g = gone; gone = null;
+          if (!cur.some((y) => (g.x.id ? y.id === g.x.id : !y.id && y.name === g.x.name))) { const l = cur.slice(); l.splice(Math.min(g.i, l.length), 0, g.x); setMealItems(d, l); commit(); }
+          draw(); $('xDlg').focus();
+        };
         const draw = () => {
           const its = mealItems(d), rs = its.filter((x) => x.r).map((x) => x.r), open = !its.length || adding;
-          const remove = (x) => { setMealItems(d, mealItems(d).filter((y) => (x.id ? y.id !== x.id : y.id || y.name !== x.name))); commit(); draw(); $('xDlg').focus(); };
           drawList();
           fill($('xBody'), el('h2', {}, `${WD[wdIdx(d)]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}. – mitä syödään?`),
             its.length ? el('div', { class: 'meal-chips', role: 'group', 'aria-label': 'Päivän ruoat' }, its.map((x) => el('button', { type: 'button', class: 'cs-chip', 'aria-label': `Poista: ${x.name}`, title: 'Poista päivältä', onclick: () => remove(x) },
               `${x.r ? `${x.r.emoji || '🍽️'} ` : ''}${x.name}`, el('span', { class: 'meal-chip-x', 'aria-hidden': 'true' }, '×')))) : null,
+            gone ? el('div', { class: 'pantry-undo meal-undo', role: 'status' }, el('span', {}, `Poistettu: ${gone.x.name}`),
+              el('button', { type: 'button', class: 'linkbtn', id: 'mealUndo', 'aria-label': `Kumoa: ${gone.x.name} poistettu`, onclick: undo }, 'Kumoa')) : null,
             its.length && !adding ? el('button', { type: 'button', class: 'btn primary meal-add2', onclick: () => { adding = true; draw(); $('xDlg').focus(); } }, '+ Lisää toinen ruoka') : null,
             its.length && adding ? el('div', { class: 'kicker', style: 'margin:4px 0 6px' }, 'Lisää toinen ruoka') : null,
             el('div', { class: 'meal-addbox', hidden: !open }, sp().recipes.length > 5 ? q : null, list, own),
             el('div', { class: 'actions', style: 'flex-wrap:wrap' },
               its.length ? el('button', { type: 'button', class: 'btn danger', onclick: () => { setMealItems(d, []); $('xDlg').close(); commit(); } }, 'Tyhjennä') : null,
               rs.length ? el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); if (rs.length > 1) openMealDay(d); else openRecipe(rs[0]); } }, rs.length > 1 ? 'Avaa reseptit' : 'Avaa resepti') : null,
-              el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Sulje'), open ? saveOwn : null));
+              // JK-8: lisäystilassa Valmis sulkee (kirjoitettu oma ruoka tallentuu)
+              adding && its.length ? el('button', { type: 'button', class: 'btn primary', onclick: () => { const v = own.value.trim(); if (v) { setMealItems(d, [...mealItems(d), { txt: v, name: v }]); commit(); } $('xDlg').close(); } }, 'Valmis')
+                : el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Sulje'),
+              open && !(adding && its.length) ? saveOwn : null));
         };
         draw();
         $('xDlg').showModal();
@@ -4241,8 +4409,9 @@
             el('button', { type: 'button', class: 'btn primary', onclick: () => $('xDlg').close() }, 'Sulje')));
         $('xDlg').showModal();
       }
-      // RL-1: uusi arvonnan yhdistelmä (2+ reseptiä yhtenä vaihtoehtona); avautuu arvonnan päälle pkDlg:hen
-      function openCombo(after) {
+      // RL-1: uusi arvonnan yhdistelmä (2+ reseptiä yhtenä vaihtoehtona); avautuu pkDlg:hen (JK-2: arvontalistan lehden tilalle,
+      // back = Peruuta palaa listaan, Tallenna kutsuu after():ia sulkematta lehteä)
+      function openCombo(after, back) {
         const sel = [], q = el('input', { type: 'text', placeholder: 'Hae reseptiä', 'aria-label': 'Hae reseptiä', class: 'c-srch', style: 'width:100%;box-sizing:border-box' });
         const name = el('input', { type: 'text', maxlength: 60, 'aria-label': 'Yhdistelmän nimi', placeholder: 'Nimi, esim. Soijasuikaleet + Sienikastike' });
         const list = el('div', { style: 'display:grid;grid-auto-rows:max-content;gap:6px;max-height:36vh;overflow-y:auto' }), info = el('p', { class: 'sub', style: 'margin:0' });
@@ -4250,7 +4419,8 @@
           if (sel.length < 2) return;
           const rs = sel.map(recipeById).filter(Boolean), c = { id: uid(), name: name.value.trim() || rs.map((r) => r.name).join(' + '), ids: rs.map((r) => r.id) };
           sp().drawCombos = [...drawCombos(), c]; sp().drawPool = [...drawPool(), 'combo:' + c.id]; save();
-          $('pkDlg').close(); if (after) after(); toast(`Yhdistelmä lisätty arvontaan: ${c.name}`);
+          if (!back) $('pkDlg').close();
+          if (after) after(c); toast(`Yhdistelmä lisätty arvontaan: ${c.name}`);
         } }, 'Tallenna');
         const draw = () => {
           const s0 = q.value.trim().toLowerCase();
@@ -4265,8 +4435,9 @@
         };
         q.addEventListener('input', draw); draw();
         fill($('pkBody'), el('h2', {}, 'Uusi yhdistelmä'), info, sp().recipes.length > 5 ? q : null, list, name,
-          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Peruuta'), ok));
-        $('pkDlg').showModal();
+          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => (back ? back() : $('pkDlg').close()) }, 'Peruuta'), ok));
+        if (!$('pkDlg').open) $('pkDlg').showModal(); else $('pkBody').querySelector('input, button')?.focus();
+        $('pkDlg').scrollTop = 0;
       }
 
       function foodRecipes() {
@@ -4434,11 +4605,19 @@
       // Kokkaustila: vaihe kerrallaan isolla tekstillä, näyttö pysyy päällä (Wake Lock)
       const cook = { r: null, i: 0, lock: null, ing: false };
       const cookSteps = (r) => (r.steps || '').split('\n').map((x) => x.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean);
-      function openCook(r) { cook.r = r; cook.i = 0; cook.ing = false; $('rDlg').close(); drawCook(); $('cookDlg').showModal(); wake(true); }
+      function openCook(r) { cook.r = r; cook.i = 0; cook.ing = false; cook.serv = vServ; $('rDlg').close(); drawCook(); $('cookDlg').showModal(); wake(true); drawPill(); }
+      // JK-4: ajastinpilleri palaa kokkaustilaan samaan vaiheeseen; uudelleenlatauksen jälkeen resepti tallennetusta
+      function reopenCook() {
+        if (!cook.r) { let r0 = null; try { r0 = recipeById(CT.r && CT.r.id); } catch {} cook.r = r0 || CT.r || { id: '', name: 'Ajastimet', emoji: '⏱', servings: 1, ingredients: [], steps: '' }; }
+        if (cook.serv) vServ = cook.serv;
+        cook.i = Math.max(0, Math.min(cook.i || 0, cookSteps(cook.r).length - 1));
+        if ($('rDlg').open) $('rDlg').close();
+        drawCook(); $('cookDlg').showModal(); wake(true); drawPill();
+      }
       function drawCook() {
         const r = cook.r, st = cookSteps(r), i = cook.i, f = vServ / (r.servings || 1);
-        fill($('cookBody'), 
-          el('div', { class: 'card-head', style: 'margin:0' }, el('div', {}, el('div', { class: 'kicker' }, `Vaihe ${i + 1}/${st.length} · ${vServ} annosta`), el('h2', {}, `${r.emoji || '🍽️'} ${r.name}`)),
+        fill($('cookBody'),
+          el('div', { class: 'card-head', style: 'margin:0' }, el('div', {}, el('div', { class: 'kicker' }, st.length ? `Vaihe ${i + 1}/${st.length} · ${vServ} annosta` : 'Kokkaustila'), el('h2', {}, `${r.emoji || '🍽️'} ${r.name}`)),
             el('button', { type: 'button', class: 'btn', onclick: () => $('cookDlg').close() }, 'Sulje')),
           el('div', {}, el('div', { class: 'cookdots', 'aria-hidden': 'true' }, st.map((x, k) => el('i', { class: k <= i ? 'on' : '' }))),
             el('details', { class: 'pantry', style: 'margin-top:12px', open: cook.ing, ontoggle: (e) => { cook.ing = e.target.open; } },
@@ -4450,7 +4629,7 @@
             el('button', { type: 'button', class: 'btn', disabled: i === 0, onclick: () => { cook.i--; drawCook(); } }, '‹ Edellinen'),
             i < st.length - 1 ? el('button', { type: 'button', class: 'btn primary', onclick: () => { cook.i++; drawCook(); } }, 'Seuraava ›')
               : el('button', { type: 'button', class: 'btn primary', onclick: () => { $('cookDlg').close(); toast('Hyvää ruokahalua! 🍽️'); } }, 'Valmis ✓')));
-        drawTimers();
+        drawTimers(); ctSave();
       }
       // RU-16: ajastimet. Vaiheen tekstistä minuutit ("15 min", "10–12 min", "1 h"); useampi rinnakkain, säilyy vaiheen vaihtuessa
       const CT = { list: [], tick: 0, audio: null, free: false };
@@ -4466,18 +4645,48 @@
       }
       const fmtMin = (n) => (n >= 60 && n % 60 === 0 ? `${n / 60} h` : n > 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} min`);
       const fmtLeft = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(x).padStart(2, '0')}`; };
+      const ctAudio = () => { try { CT.audio ||= new (window.AudioContext || window.webkitAudioContext)(); CT.audio.resume?.(); } catch {} };   // ääni avataan napautuksella (iOS)
+      // JK-4: ajastimet (päättymisaika) ja kokkaustilan resepti, vaihe ja annokset säilyvät uudelleenlatauksen yli
+      const CT_KEY = 'kk-timers';
+      function ctSave() {
+        try {
+          if (!CT.list.length) { localStorage.removeItem(CT_KEY); return; }
+          const r = cook.r || CT.r;
+          localStorage.setItem(CT_KEY, JSON.stringify({ list: CT.list.map(({ id, label, mins, end, ring }) => ({ id, label, mins, end, ring })), i: cook.i, serv: cook.serv,
+            r: r ? { id: r.id, name: r.name, emoji: r.emoji, servings: r.servings, ingredients: r.ingredients, steps: r.steps } : null }));
+        } catch {}
+      }
       function startTimer(mins, label) {
-        try { CT.audio ||= new (window.AudioContext || window.webkitAudioContext)(); CT.audio.resume?.(); } catch {}   // ääni avataan napautuksella (iOS)
+        ctAudio();
+        // JK-4: ensimmäisellä käynnistyksellä kertavihje: ajastin ei soi, kun sovellus on suljettu
+        try { if (localStorage.getItem('kk-timer-hint') !== '1') { CT.hint = true; localStorage.setItem('kk-timer-hint', '1'); } } catch {}
         CT.list.push({ id: uid(), label, mins, end: Date.now() + mins * 60000, ring: false });
         CT.free = false;
         if (!CT.tick) CT.tick = setInterval(tickTimers, 1000);
-        drawTimers();
+        drawTimers(); ctSave(); drawPill();
       }
       function stopTimer(id) {
         CT.list = CT.list.filter((t) => t.id !== id);
         if (!CT.list.length) { clearInterval(CT.tick); CT.tick = 0; }
-        drawTimers();
+        drawTimers(); ctSave(); drawPill();
       }
+      // JK-4: pilleri yläpalkissa aina, kun ajastin on käynnissä (paitsi kokkaustilan ollessa auki); valmis-tila kuitataan napautuksella
+      function drawPill() {
+        const p = $('ctPill'); if (!p) return;
+        const show = CT.list.length > 0 && !$('cookDlg').open;
+        p.hidden = !show; if (!show) return;
+        const rings = CT.list.filter((t) => t.ring), t = rings[0] || CT.list.reduce((a, b) => (b.end < a.end ? b : a)), more = CT.list.length - 1;
+        p.classList.toggle('ring', !!rings.length);
+        const lab = rings.length > 1 ? `${rings.length} ajastinta valmiina` : `${t.label}${more && !rings.length ? ` (+${more})` : ''}`;
+        const tm = rings.length ? 'Kuittaa' : fmtLeft(t.end - Date.now());
+        p.setAttribute('aria-label', rings.length ? `${rings.length > 1 ? lab : `Valmis: ${t.label}`}. Kuittaa` : `Ajastin ${t.label}: ${tm} jäljellä${more ? `, ${more} muuta käynnissä` : ''}. Avaa kokkaustila`);
+        p.title = p.getAttribute('aria-label');
+        fill(p, ln(rings.length ? 'bell' : 'clock'), el('span', { class: 'ct-p-l' }, lab), el('b', { class: 'ct-p-t' }, tm));
+      }
+      $('ctPill').addEventListener('click', () => {
+        const rings = CT.list.filter((t) => t.ring);
+        if (rings.length) rings.forEach((t) => stopTimer(t.id)); else reopenCook();
+      });
       function beep() {
         try {
           const a = CT.audio; if (!a) return;
@@ -4493,17 +4702,17 @@
         for (const t of [...CT.list]) {
           if (!t.ring && now >= t.end) {
             t.ring = true; changed = true;
-            try { navigator.vibrate?.([400, 200, 400, 200, 800]); } catch {}
-            // suljettu kokkaustila: yksi piippaus + toast, ajastin kuitataan heti (ei jää soimaan)
-            if (!open) { toast(`⏱ Ajastin valmis: ${t.label}`); beep(); stopTimer(t.id); continue; }
+            // värinä vain käyttäjän napautettua sivua (muuten Chrome kirjaa konsolivirheen, esim. uudelleenlatauksen jälkeen)
+            try { if (!navigator.userActivation || navigator.userActivation.hasBeenActive) navigator.vibrate?.([400, 200, 400, 200, 800]); } catch {}
+            // JK-4: suljettu kokkaustila: toast, ja pilleri jää punaiseksi, kunnes kuitataan (myös taustalta palatessa)
+            if (!open) toast(`⏱ Ajastin valmis: ${t.label}`);
           }
-          // tila suljettiin hälytyksen aikana: sulkeminen kuittaa
-          if (t.ring && !open) { stopTimer(t.id); continue; }
           // hälytys toistuu 3 s välein minuutin ajan, kunnes kuitataan
           if (t.ring && now - t.end < 60000 && now - (t.beep || 0) >= 2900) { t.beep = now; beep(); }
         }
-        if (changed) drawTimers();
+        if (changed) { drawTimers(); ctSave(); }
         else document.querySelectorAll('#cookTimers .ctimer').forEach((n) => { const t = CT.list.find((x) => x.id === n.dataset.id); if (t && !t.ring) n.querySelector('.ct-time').textContent = fmtLeft(t.end - now); });
+        drawPill();
       }
       function drawTimers() {
         const box = $('cookTimers'); if (!box || !cook.r) return;
@@ -4516,10 +4725,12 @@
           CT.list.map((t) => el('div', { class: `ctimer${t.ring ? ' ring' : ''}`, 'data-id': t.id, role: t.ring ? 'alert' : null },
             el('span', { class: 'ct-l' }, t.label), el('span', { class: 'ct-time' }, t.ring ? 'Valmis!' : fmtLeft(t.end - now)),
             el('button', { type: 'button', class: 'x', 'aria-label': t.ring ? `Kuittaa ${t.label}` : `Peru ${t.label}`, onclick: () => stopTimer(t.id) }, t.ring ? 'Kuittaa' : '×'))),
-          sugg.map((n) => el('button', { type: 'button', class: 'btn primary ct-start', onclick: () => startTimer(n, `Vaihe ${cook.i + 1} · ${fmtMin(n)}`) }, `⏱ Käynnistä ${fmtMin(n)}`)),
+          CT.hint && CT.list.length ? el('p', { class: 'hint ct-hint', role: 'note' }, 'Ajastin soi vain, kun Kotikeskus on auki.') : null,
+          // JK-15: ehdotus piiloon, kun saman vaiheen samanpituinen ajastin on jo käynnissä
+          sugg.filter((n) => !CT.list.some((t) => !t.ring && t.mins === n && t.label === `Vaihe ${cook.i + 1} · ${fmtMin(n)}`)).map((n) => el('button', { type: 'button', class: 'btn primary ct-start', onclick: () => startTimer(n, `Vaihe ${cook.i + 1} · ${fmtMin(n)}`) }, `⏱ Käynnistä ${fmtMin(n)}`)),
           CT.free ? el('div', { class: 'ct-free' }, mins, el('span', {}, 'min'),
             el('button', { type: 'button', class: 'btn primary', onclick: goFree }, 'Käynnistä'),
-            el('button', { type: 'button', class: 'btn', onclick: () => { CT.free = false; drawTimers(); } }, 'Peruuta'))
+            el('button', { type: 'button', class: 'btn round ct-cancel', 'aria-label': 'Peruuta', title: 'Peruuta', onclick: () => { CT.free = false; drawTimers(); } }, '×'))
             : el('button', { type: 'button', class: 'btn ct-add', onclick: () => { CT.free = true; drawTimers(); box.querySelector('.ct-free input')?.focus(); } }, '+ Ajastin'));
       }
       async function wake(on) {
@@ -4528,8 +4739,23 @@
           else if (!on && cook.lock) { await cook.lock.release(); cook.lock = null; }
         } catch {}
       }
-      $('cookDlg').addEventListener('close', () => wake(false));
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('cookDlg').open) wake(true); });
+      $('cookDlg').addEventListener('close', () => { wake(false); CT.hint = false; drawPill(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if ($('cookDlg').open) wake(true);
+        if (CT.list.length) tickTimers();   // JK-4: poissaolon aikana täyttynyt aika hälyttää heti palatessa (kuitattava)
+      });
+      // JK-4: ääni avautuu uudelleen ensimmäisestä napautuksesta (uudelleenlataus, iOS:n taustatauko)
+      document.addEventListener('pointerdown', () => { if (CT.list.length && (!CT.audio || CT.audio.state !== 'running')) ctAudio(); }, true);
+      // JK-4: tallennetut ajastimet takaisin; poissaolon aikana päättyneet hälyttävät ja jäävät kuitattaviksi
+      (() => {
+        let s0 = null; try { s0 = JSON.parse(localStorage.getItem(CT_KEY) || 'null'); } catch {}
+        if (!s0 || !Array.isArray(s0.list)) return;
+        CT.list = s0.list.filter((t) => t && t.id && Number.isFinite(t.end)).map((t) => ({ id: t.id, label: String(t.label || 'Ajastin'), mins: t.mins, end: t.end, ring: !!t.ring }));
+        CT.r = s0.r && typeof s0.r === 'object' ? s0.r : null; cook.i = Number(s0.i) || 0; cook.serv = Number(s0.serv) || 0;
+        if (!CT.list.length) return;
+        CT.tick = setInterval(tickTimers, 1000); tickTimers();
+      })();
       function drawRecipe() {
         const r = viewing, f = vServ / (r.servings || 1);
         const daySel = el('input', { type: 'date', value: today(), 'aria-label': 'Päivä' });
@@ -4755,8 +4981,11 @@
         $('evDel').hidden = !e;
         // MU-5 vaihe 2: toistuvan tapahtuman tallennus ja poisto kysyvät, koskeeko muutos vain tätä kertaa vai sarjaa
         const ser = e && getRep(e), serTxt = ser ? repLabel(ser) : '';
-        $('evSeries').hidden = !ser;
-        $('evSeries').textContent = ser ? `Toistuu ${serTxt.charAt(0).toLowerCase()}${serTxt.slice(1)} · voit muuttaa vain tämän kerran tai koko sarjan` : '';
+        // JK-17: vihje kertoo kaikki kolme vaihtoehtoa; siirretty kerta (series/orig) kertoo kuuluvansa sarjaan
+        const par = !ser && e && e.series ? (state.spaces[editingSpace]?.events || []).find((x) => x.id === e.series) : null;
+        const exc = !ser && e && e.series && e.orig ? (e.date !== e.orig ? `Siirretty kerta sarjasta ${par ? par.title : e.title} (alun perin ${fmtDate(e.orig)})` : `Muutettu kerta sarjasta ${par ? par.title : e.title}`) : '';
+        $('evSeries').hidden = !ser && !exc;
+        $('evSeries').textContent = ser ? `Toistuu ${serTxt.charAt(0).toLowerCase()}${serTxt.slice(1)} · tallennus kysyy, koskeeko muutos tätä kertaa, tulevia vai koko sarjaa` : exc;
         $('evDel').textContent = ser ? 'Poista…' : 'Poista';
         const extra = !!(e && (e.end || e.note || getRep(e) || (e.people || []).length || e.remind !== (e.allDay ? -540 : 30)));
         setMore($('evMore'), $('evMoreBtn'), extra);
@@ -4969,6 +5198,8 @@
       $('offline').addEventListener('click', () => { if (cloud.user) refresh(true); });
       window.addEventListener('online', () => { if (!cloud.user) return; if (cloud.dirty) flush(); else refresh(false); syncGrocery(); syncFamily(); });
       window.addEventListener('offline', () => { cloud.online = false; syncBadge('off'); });
+      // TA-24: Talouden palstat valitaan piirrettäessä, joten 900 px:n rajan ylitys piirtää näkymän uudelleen
+      matchMedia('(min-width: 901px)').addEventListener('change', () => { if (ui.view === 'money' && $('gate').hidden) render(); });
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
       // ---------- Sovellustyyliset valitsimet ----------
@@ -4988,8 +5219,9 @@
         sel._kkSync = () => {
           const opts = [...sel.options];
           box.classList.toggle('emo', opts.length > 6 && opts.every((o) => [...o.textContent.trim()].length <= 2));
-          box.replaceChildren(...opts.map((o) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(o.value === sel.value), 'aria-label': o.textContent,
-            onclick: () => { nativeValue(sel).set.call(sel, o.value); sel._kkSync(); fireChange(sel); } }, o.textContent)));
+          // YL-15: optio voi kantaa viivakuvakkeen (data-ico)
+          box.replaceChildren(...opts.map((o) => el('button', { type: 'button', class: o.dataset.ico ? 'cs-chip cat-chip' : 'cs-chip', 'aria-pressed': String(o.value === sel.value), 'aria-label': o.textContent,
+            onclick: () => { nativeValue(sel).set.call(sel, o.value); sel._kkSync(); fireChange(sel); } }, o.dataset.ico ? [ln(o.dataset.ico), ' ', o.textContent] : o.textContent)));
         };
         watchValue(sel); sel._kkSync();
       }
