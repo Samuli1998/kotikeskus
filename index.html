@@ -398,7 +398,7 @@
       .sync.busy i { background: var(--gold); }
       /* Ei yhteyttä -nauha sisältöalueen yläreunassa: lähettämättömien muutosten määrä */
       .content { display: flex; flex-direction: column; min-width: 0; }
-      .offline { margin: 0; padding: 9px 16px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+      .offline { margin: 0; padding: 9px 16px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
       .offline[hidden] { display: none; }
       @media (prefers-color-scheme: dark) { .offline { color: #1d1b19; } }
       @media (max-width: 640px) { .setup .grid2 { grid-template-columns: 1fr; } }
@@ -1403,6 +1403,12 @@
         }
         const mine = cloud.members.find((m) => m.user_id === cloud.user.id);
         if (!state.me && mine?.name) state.me = mine.name;
+        { const ppl = state.spaces.perhe.people || [];
+          if (state.me && ppl.length && !ppl.includes(state.me)) {
+            const lo = state.me.trim().toLowerCase();
+            const cand = (mine?.name && ppl.includes(mine.name)) ? mine.name : ppl.find((p) => p.toLowerCase() === lo || p.split(/\s+/)[0].toLowerCase() === lo);
+            if (cand) { state.me = cand; cloud.meFixed = true; }
+          } }
         try { localStorage.setItem(CACHE, JSON.stringify({ uid: cloud.user.id, r: { ...r, perhe: r.perhe && { ...r.perhe, data: state.spaces.perhe }, oma: r.oma && { ...r.oma, data: docOf('oma') } } })); } catch {}
       }
       function syncBadge(mode) {
@@ -1412,11 +1418,22 @@
         b.title = b.lastChild.textContent.trim();
         offlineBar();
       }
-      function offlineBar() {   // nauha näkyy, kun yhteys puuttuu ja lähettämättömiä muutoksia on
+      // Nauha näkyy aina, kun palvelimeen ei saada yhteyttä: näytetyt tiedot voivat olla vanhoja, eikä toisen tekemiä
+      // muutoksia näy ennen kuin yhteys palaa. Napautus yrittää heti uudelleen.
+      const fmtSynced = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}. klo ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      function offlineBar() {
         const o = $('offline'); if (!o) return;
-        const show = !cloud.online && pendingN > 0;
+        const show = !!cloud.user && !cloud.online;
         o.hidden = !show;
-        if (show) o.textContent = `Ei yhteyttä – ${pendingN === 1 ? '1 muutos' : pendingN + ' muutosta'} lähetetään, kun yhteys palaa`;
+        if (!show) return;
+        let t = cloud.syncedAt; if (!t) { try { t = Number(localStorage.getItem('kk-synced')) || 0; } catch {} }
+        o.textContent = `Ei yhteyttä palvelimeen – näet ${t ? 'tiedot ajalta ' + fmtSynced(t) : 'viimeksi tallennetut tiedot'}${pendingN ? ` · ${pendingN === 1 ? '1 oma muutos' : pendingN + ' omaa muutosta'} odottaa lähetystä` : ''}. Yritä uudelleen napauttamalla.`;
+      }
+      function authExpired() {   // istuntoa ei voitu uusia: tiedot jäävät laitteelle, mutta kirjautuminen tarvitaan
+        cloud.online = false; syncBadge('off');
+        try { flushNow(); } catch {}
+        cloud.user = null; showGate(true);
+        $('aMsg').className = 'msg err'; $('aMsg').textContent = 'Kirjautuminen on vanhentunut. Kirjaudu uudelleen, niin tiedot synkronoituvat taas perheen kanssa.';
       }
       async function load() {
         const { data } = await sb.auth.getSession();
@@ -1481,9 +1498,16 @@
       }
       async function refresh(force) {
         if (cloud.saving || cloud.dirty) return;
-        const { data, error } = await sb.rpc('kk_load');
+        let { data, error } = await sb.rpc('kk_load');
+        // Vanhentunut kirjautuminen ei ole verkkovika: yritä uusia istunto, ja jos se ei onnistu, pyydä kirjautumaan uudelleen
+        if (error && (error.code === 'PGRST301' || error.status === 401 || /jwt|token|not authenticated/i.test(error.message || ''))) {
+          const { error: e2 } = await sb.auth.refreshSession();
+          if (e2) { authExpired(); return; }
+          ({ data, error } = await sb.rpc('kk_load'));
+        }
         if (error) { const was = cloud.online; cloud.online = false; syncBadge('off'); if (force || (!cloud.loaded && was)) render(); return; }
-        cloud.online = true;
+        cloud.online = true; cloud.syncedAt = Date.now(); try { localStorage.setItem('kk-synced', String(cloud.syncedAt)); } catch {}
+        if (cloud.meFixed) { cloud.meFixed = false; save(); }
         const first = !cloud.loaded; cloud.loaded = true;   // ensimmäinen onnistunut lataus piirtää aina (virhekortti tai latausruutu pois)
         // Välimuistitila päättyy: lähettämättömät muutokset (myös tässä istunnossa ilman yhteyttä tehdyt) talteen ennen kuin
         // palvelimen tila korvaa välimuistin; replayPending() tekee ne uudelleen, kun rivitaulut on ladattu.
@@ -2311,7 +2335,7 @@
         return el('div', {},
           el('div', { class: 'today-head' }, el('div', { class: 'kicker' }, el('span', { class: 'ld-long' }, longDate(d)),
             el('span', { class: 'ld-short' }, parse(d).toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' }))),
-            el('h1', {}, state.me ? `${greeting()}, ${state.me}.` : `${greeting()}.`),
+            el('h1', {}, state.me ? `${greeting()}, ${state.me.split(/\s+/)[0]}.` : `${greeting()}.`),
             ui.edit ? null : el('button', { type: 'button', class: 'linkbtn today-edit', 'aria-label': 'Muokkaa etusivua', onclick: () => { ui.edit = true; render(); } }, 'Muokkaa'),
             // Puhelimella vihje kelluu alapalkin yläpuolella, jotta Tänään mahtuu ruudulle (OM-1)
             hint ? el('p', { class: 'hint edit-hint', role: 'status' }, el('span', {}, 'Vinkki: pidä laattaa painettuna, niin voit järjestää ja muokata etusivua.'),
@@ -4663,7 +4687,8 @@
         $('sCode').textContent = cloud.household ? cloud.household.invite_code : '–';
         $('sNewCode').hidden = !cloud.household;
         $('sMembers').replaceChildren(...(cloud.members.length ? cloud.members.map((m) => el('span', { class: 'chip' }, m.name || 'Nimetön')) : [el('span', {}, 'Ei vielä perhettä')]));
-        $('sAccount').textContent = cloud.user ? 'Kirjautuneena: ' + cloud.user.email : '';
+        { let t = cloud.syncedAt; if (!t) { try { t = Number(localStorage.getItem('kk-synced')) || 0; } catch {} }
+          $('sAccount').textContent = cloud.user ? `Kirjautuneena: ${cloud.user.email}${t ? ` · synkronoitu ${fmtSynced(t)}` : ''}${cloud.online ? '' : ' · ei yhteyttä nyt'}` : ''; }
         pushStatus();
         $('setDlg').showModal();
       }
@@ -4752,6 +4777,7 @@
       setInterval(() => { if (cloud.user && !document.hidden) refresh(false); }, 20000);
       document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); else if (cloud.user) refresh(false); });
       window.addEventListener('pagehide', flushNow);
+      $('offline').addEventListener('click', () => { if (cloud.user) refresh(true); });
       window.addEventListener('online', () => { if (!cloud.user) return; if (cloud.dirty) flush(); else refresh(false); syncGrocery(); syncFamily(); });
       window.addEventListener('offline', () => { cloud.online = false; syncBadge('off'); });
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
