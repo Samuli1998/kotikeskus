@@ -1,5 +1,5 @@
 // Kotikeskus: sovelluksen runko välimuistiin, jotta sivu aukeaa myös ilman verkkoa (tiedot tulevat Supabasesta).
-const CACHE = 'kotikeskus-v45';
+const CACHE = 'kotikeskus-v46';
 const SHELL = ['./', 'index.html', 'supabase.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'badge-96.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
@@ -21,6 +21,8 @@ self.addEventListener('push', (e) => {
   const base = self.registration.scope;
   e.waitUntil(self.registration.showNotification(d.title || 'Kotikeskus', {
     body: d.body || '', tag: d.tag, icon: base + 'icon-192.png', badge: base + 'badge-96.png', data: { url: base + (d.url || '') }, renotify: !!d.tag,
+    // kokkausajastin: ilmoitus jää näkyviin, kunnes se kuitataan, ja värisee pidempään
+    ...(d.timer ? { requireInteraction: true, vibrate: [400, 200, 400, 200, 800] } : {}),
   }));
 });
 self.addEventListener('notificationclick', (e) => {

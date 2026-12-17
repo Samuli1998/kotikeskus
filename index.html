@@ -1606,6 +1606,7 @@
           else ui.view = 'today';
           render();
           if (go === 'tapahtuma') openEvent(null, today());
+          if (go === 'ajastin' && CT.list.length) reopenCook();   // ajastimen push-ilmoituksen napautus
         }
       }
       // Latausruudut ensimmäisellä avauksella (ei välimuistia): sivun muotoiset hohtavat paikat
@@ -4656,17 +4657,34 @@
             r: r ? { id: r.id, name: r.name, emoji: r.emoji, servings: r.servings, ingredients: r.ingredients, steps: r.steps } : null }));
         } catch {}
       }
+      // Ajastimen push: palvelin (kk_timers + pg_cron 15 s välein) lähettää ilmoituksen käyttäjän laitteisiin, vaikka sovellus olisi kiinni.
+      // CT.push: true = rivi tallentui ja tällä laitteella on ilmoitukset; false = ei käytössä (ei taulua, ei lupaa tai ei verkkoa)
+      async function ctPushAdd(t) {
+        if (!cloud.user || !sb) return;
+        try {
+          const r = cook.r || CT.r;
+          const { error } = await sb.from('kk_timers').upsert([{ user_id: cloud.user.id, id: t.id, fire_at: new Date(t.end).toISOString(), sent_at: null,
+            title: '⏱ Ajastin valmis', body: `${t.label}${r && r.name && r.name !== 'Ajastimet' ? ` · ${r.name}` : ''}`.slice(0, 200) }], { onConflict: 'user_id,id' });
+          CT.push = !error && (await pushReady());
+        } catch { CT.push = false; }
+        if (CT.hint) drawTimers();
+      }
+      function ctPushDel(id) {
+        if (!cloud.user || !sb) return;
+        try { sb.from('kk_timers').delete().eq('user_id', cloud.user.id).eq('id', id).then(() => {}, () => {}); } catch {}
+      }
       function startTimer(mins, label) {
         ctAudio();
         // JK-4: ensimmäisellä käynnistyksellä kertavihje: ajastin ei soi, kun sovellus on suljettu
         try { if (localStorage.getItem('kk-timer-hint') !== '1') { CT.hint = true; localStorage.setItem('kk-timer-hint', '1'); } } catch {}
-        CT.list.push({ id: uid(), label, mins, end: Date.now() + mins * 60000, ring: false });
+        const nt = { id: uid(), label, mins, end: Date.now() + mins * 60000, ring: false };
+        CT.list.push(nt); ctPushAdd(nt);
         CT.free = false;
         if (!CT.tick) CT.tick = setInterval(tickTimers, 1000);
         drawTimers(); ctSave(); drawPill();
       }
       function stopTimer(id) {
-        CT.list = CT.list.filter((t) => t.id !== id);
+        CT.list = CT.list.filter((t) => t.id !== id); ctPushDel(id);
         if (!CT.list.length) { clearInterval(CT.tick); CT.tick = 0; }
         drawTimers(); ctSave(); drawPill();
       }
@@ -4702,6 +4720,7 @@
         for (const t of [...CT.list]) {
           if (!t.ring && now >= t.end) {
             t.ring = true; changed = true;
+            if (document.visibilityState === 'visible') ctPushDel(t.id);   // sovellus auki: hälytys tässä, ei päällekkäistä push-ilmoitusta
             // värinä vain käyttäjän napautettua sivua (muuten Chrome kirjaa konsolivirheen, esim. uudelleenlatauksen jälkeen)
             try { if (!navigator.userActivation || navigator.userActivation.hasBeenActive) navigator.vibrate?.([400, 200, 400, 200, 800]); } catch {}
             // JK-4: suljettu kokkaustila: toast, ja pilleri jää punaiseksi, kunnes kuitataan (myös taustalta palatessa)
@@ -4725,7 +4744,8 @@
           CT.list.map((t) => el('div', { class: `ctimer${t.ring ? ' ring' : ''}`, 'data-id': t.id, role: t.ring ? 'alert' : null },
             el('span', { class: 'ct-l' }, t.label), el('span', { class: 'ct-time' }, t.ring ? 'Valmis!' : fmtLeft(t.end - now)),
             el('button', { type: 'button', class: 'x', 'aria-label': t.ring ? `Kuittaa ${t.label}` : `Peru ${t.label}`, onclick: () => stopTimer(t.id) }, t.ring ? 'Kuittaa' : '×'))),
-          CT.hint && CT.list.length ? el('p', { class: 'hint ct-hint', role: 'note' }, 'Ajastin soi vain, kun Kotikeskus on auki.') : null,
+          CT.hint && CT.list.length ? el('p', { class: 'hint ct-hint', role: 'note' }, CT.push ? 'Saat ilmoituksen, kun aika täyttyy, vaikka Kotikeskus olisi kiinni.'
+            : 'Ajastin soi vain, kun Kotikeskus on auki. Ota muistutukset käyttöön Asetuksissa, niin saat ilmoituksen myös taustalla.') : null,
           // JK-15: ehdotus piiloon, kun saman vaiheen samanpituinen ajastin on jo käynnissä
           sugg.filter((n) => !CT.list.some((t) => !t.ring && t.mins === n && t.label === `Vaihe ${cook.i + 1} · ${fmtMin(n)}`)).map((n) => el('button', { type: 'button', class: 'btn primary ct-start', onclick: () => startTimer(n, `Vaihe ${cook.i + 1} · ${fmtMin(n)}`) }, `⏱ Käynnistä ${fmtMin(n)}`)),
           CT.free ? el('div', { class: 'ct-free' }, mins, el('span', {}, 'min'),
