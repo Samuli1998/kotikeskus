@@ -47,7 +47,7 @@
       "url": "./?avaa=kauppalista",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-kauppalista.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -59,7 +59,7 @@
       "url": "./?avaa=tapahtuma",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-tapahtuma.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -71,7 +71,7 @@
       "url": "./?avaa=ruoka",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-ruoka.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -83,7 +83,7 @@
       "url": "./?avaa=talous",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-talous.png",
           "sizes": "192x192",
           "type": "image/png"
         }
