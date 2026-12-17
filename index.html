@@ -159,7 +159,7 @@
       .progress i { display: block; height: 100%; background: var(--gold); }
 
       .meals { display: grid; gap: 0; }
-      .meal { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+      .meal { display: grid; grid-template-columns: 70px 1fr 40px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
       .meal:first-child { border-top: 0; }
       .meal b { font-size: 13px; }
       .meal b.today { color: var(--accent); }
@@ -434,7 +434,10 @@
       .draw-day .txt .meta { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .draw-lock { flex: none; min-height: 40px; padding: 0 12px; font-size: 13px; }
       .draw-lock[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-      .meal-lock { font-size: 12px; }
+      .meal-lockbtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 16px; display: grid; place-items: center; padding: 0; cursor: pointer; }
+      .meal-lockbtn:not(.on) { opacity: .55; }
+      .meal-lockbtn:hover { opacity: 1; border-color: var(--muted); }
+      .meal-lockbtn.on { background: var(--ink); border-color: var(--ink); opacity: 1; }
       .mealbtn[aria-pressed='true'] .c-cur-ok { color: inherit; }
       .tilewrap { position: relative; display: grid; }
       .tilewrap .del { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; font-weight: 800; display: grid; place-items: center; }
@@ -4089,9 +4092,12 @@
           } }, ...withIco('cart', `Ainekset (${planDays.length} pv)`)) : null),   // lyhyt teksti mahtuu 360 px:iin
           el('div', { class: 'meals' }, days.map((d, i) => {
             const txt = mealLabel(d, true);
-            const lk = d >= t && isLocked(d);   // RL-2
-            return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`, lk ? el('span', { class: 'meal-lock', title: 'Lukittu arvonnassa' }, ' 🔒') : null),
-              el('button', { type: 'button', class: `mealbtn${txt ? '' : ' empty'}`, 'aria-label': `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.: ${txt || 'ei valittu'}${lk ? ' (lukittu arvonnassa)' : ''}`, onclick: () => pickMeal(d) }, txt || '+ Valitse ruoka'));
+            const lk = d >= t && isLocked(d), lbl = `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`;   // RL-2
+            // RL-3: lukitus suoraan viikon päivästä (vain tulevat päivät; menneet eivät muutu arvonnassa muutenkaan)
+            const lockBtn = d >= t ? el('button', { type: 'button', class: `meal-lockbtn${lk ? ' on' : ''}`, 'aria-pressed': String(lk), 'aria-label': `${lk ? 'Avaa arvonnan lukitus' : 'Lukitse arvonnassa'}: ${lbl}`, title: lk ? 'Lukittu: arvonta ei muuta tätä päivää' : 'Lukitse: arvonta ei muuta tätä päivää',
+              onclick: () => { setLock(d, !lk); render(); toast(lk ? `${lbl} avattu: arvonta voi vaihtaa ruoan.` : `${lbl} lukittu: arvonta ei muuta tätä päivää.`); } }, lk ? '🔒' : '🔓') : el('span', { 'aria-hidden': 'true' });
+            return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, lbl),
+              el('button', { type: 'button', class: `mealbtn${txt ? '' : ' empty'}`, 'aria-label': `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.: ${txt || 'ei valittu'}${lk ? ' (lukittu arvonnassa)' : ''}`, onclick: () => pickMeal(d) }, txt || '+ Valitse ruoka'), lockBtn);
           })));
       }
       // Arvonta: tasaisesti arvontalistalta, ei samaa reseptiä tällä tai edellisellä viikolla, jos vaihtoehtoja riittää
