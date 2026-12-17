@@ -427,6 +427,14 @@
       .draw-combo { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
       .draw-combo .check { flex: 1; min-width: 0; border-top: 0; }
       .draw-newcombo { margin: 6px 0; }
+      /* RL-2: arvonnan lukitut päivät */
+      .draw-days { display: grid; }
+      .draw-day { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+      .draw-day .txt { flex: 1; min-width: 0; display: grid; }
+      .draw-day .txt .meta { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .draw-lock { flex: none; min-height: 40px; padding: 0 12px; font-size: 13px; }
+      .draw-lock[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .meal-lock { font-size: 12px; }
       .mealbtn[aria-pressed='true'] .c-cur-ok { color: inherit; }
       .tilewrap { position: relative; display: grid; }
       .tilewrap .del { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; font-weight: 800; display: grid; place-items: center; }
@@ -1872,7 +1880,7 @@
       }
       // YL-4: versioristiriidassa kerrotaan, mikä osa palautui toisen laitteen versioon (vain kk_save-dokumentti)
       const DOC_PART = { finance: 'budjettiasetukset', pantry: 'kotona on -lista', people: 'perheenjäsenet', todos: 'tehtävät', rewards: 'palkinnot', pets: 'lemmikit', dog: 'lemmikin tiedot',
-        modules: 'osioiden valinnat', drawPool: 'arvontalista', drawCombos: 'arvonnan yhdistelmät', grocery: 'kauppalista', events: 'tapahtumat', routines: 'rutiinit', routineDone: 'rutiinikuittaukset', jobs: 'lasten työt', jobDone: 'lasten töiden kuittaukset',
+        modules: 'osioiden valinnat', drawPool: 'arvontalista', drawCombos: 'arvonnan yhdistelmät', mealLock: 'arvonnan lukitut päivät', grocery: 'kauppalista', events: 'tapahtumat', routines: 'rutiinit', routineDone: 'rutiinikuittaukset', jobs: 'lasten työt', jobDone: 'lasten töiden kuittaukset',
         stars: 'tähdet', chores: 'kotityöt', choreDone: 'kotityökuittaukset', meals: 'ruokalista', mealRecipe: 'ruokalista', recipes: 'reseptit', recipeImg: 'reseptikuvat', bring: 'muista mukaan -lista',
         expenses: 'kulut', bills: 'laskut', care: 'ylläpito', dogDone: 'lemmikin kuittaukset' };
       function docDiff(kind, mine, theirs) {
@@ -4081,8 +4089,9 @@
           } }, ...withIco('cart', `Ainekset (${planDays.length} pv)`)) : null),   // lyhyt teksti mahtuu 360 px:iin
           el('div', { class: 'meals' }, days.map((d, i) => {
             const txt = mealLabel(d, true);
-            return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`),
-              el('button', { type: 'button', class: `mealbtn${txt ? '' : ' empty'}`, 'aria-label': `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.: ${txt || 'ei valittu'}`, onclick: () => pickMeal(d) }, txt || '+ Valitse ruoka'));
+            const lk = d >= t && isLocked(d);   // RL-2
+            return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`, lk ? el('span', { class: 'meal-lock', title: 'Lukittu arvonnassa' }, ' 🔒') : null),
+              el('button', { type: 'button', class: `mealbtn${txt ? '' : ' empty'}`, 'aria-label': `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.: ${txt || 'ei valittu'}${lk ? ' (lukittu arvonnassa)' : ''}`, onclick: () => pickMeal(d) }, txt || '+ Valitse ruoka'));
           })));
       }
       // Arvonta: tasaisesti arvontalistalta, ei samaa reseptiä tällä tai edellisellä viikolla, jos vaihtoehtoja riittää
@@ -4102,13 +4111,21 @@
         return [...sp().recipes.filter((r) => ids.has(r.id)).map((r) => ({ key: r.id, rs: [r] })),
           ...drawCombos().filter((c) => ids.has('combo:' + c.id)).map((c) => ({ key: comboRecipes(c).map((r) => r.id).join('+'), rs: comboRecipes(c) })).filter((x) => x.rs.length)];
       }
+      // RL-2: lukittu päivä (sp().mealLock = { 'YYYY-MM-DD': 1 }) ei muutu arvonnassa; vanhat lukot karsitaan
+      const isLocked = (d) => !!(sp().mealLock && sp().mealLock[d]);
+      function setLock(d, on) {
+        const l = { ...(sp().mealLock || {}) }, old = addDays(today(), -14);
+        Object.keys(l).forEach((k) => { if (k < old) delete l[k]; });
+        if (on) l[d] = 1; else delete l[d];
+        sp().mealLock = l; save();
+      }
       function randomWeek(days, replace) {
         const t = today(), pool = drawItems();
         if (!pool.length) return 0;
         const used = new Set(days.map((d) => addDays(d, -7)).concat(replace ? [] : days).map((d) => mealIds(d).join('+')).filter(Boolean));
         let n = 0;
         days.forEach((d) => {
-          if (d < t || (!replace && hasMeal(d))) return;
+          if (d < t || isLocked(d) || (!replace && hasMeal(d))) return;
           const fresh = pool.filter((x) => !used.has(x.key)), c = fresh.length ? fresh : pool;
           const x = c[Math.floor(Math.random() * c.length)];
           setMealItems(d, x.rs.map((r) => ({ id: r.id, r, name: r.name }))); used.add(x.key); n++;
@@ -4120,7 +4137,11 @@
         const draw = () => {
           const ids = new Set(drawPool()), t = today(), combos = drawCombos(), nItems = drawItems().length;
           const nRec = sp().recipes.filter((r) => ids.has(r.id)).length, nCombo = combos.filter((c) => ids.has('combo:' + c.id)).length;
-          const free = days.filter((d) => d >= t && !hasMeal(d)).length, left = days.filter((d) => d >= t).length;
+          const free = days.filter((d) => d >= t && !isLocked(d) && !hasMeal(d)).length, left = days.filter((d) => d >= t && !isLocked(d)).length;
+          const fut = days.filter((d) => d >= t), nLock = fut.filter(isLocked).length;
+          const dayRow = (d) => { const on = isLocked(d), txt = mealLabel(d, true), lbl = `${WD[wdIdx(d)]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`;
+            return el('div', { class: `draw-day${on ? ' on' : ''}` }, el('span', { class: 'txt' }, el('b', {}, lbl), el('span', { class: 'meta' }, txt || 'ei ruokaa')),
+              el('button', { type: 'button', class: 'btn draw-lock', 'aria-pressed': String(on), 'aria-label': `${on ? 'Avaa lukitus' : 'Lukitse'}: ${lbl}`, onclick: () => { setLock(d, !on); draw(); } }, on ? '🔒 Lukittu' : '🔓 Lukitse')); };
           const setPool = (list) => { sp().drawPool = list; save(); draw(); };
           const cKeys = combos.map((c) => 'combo:' + c.id);
           // ikkunan päällä Kumoa-toast ei ole painettavissa → poisto vahvistetaan
@@ -4140,13 +4161,15 @@
             el('p', { class: 'sub', style: 'margin:0' }, `Arvonnassa ovat mukana vain valitut ruoat (${nRec}/${sp().recipes.length}${combos.length ? `, yhdistelmiä ${nCombo}/${combos.length}` : ''}). Menneet päivät eivät muutu.`),
             el('div', { class: 'actions', style: 'justify-content:stretch;flex-wrap:wrap' },
               el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !free || !nItems, onclick: () => run(false) }, `Arvo tyhjät päivät (${free})`),
-              el('button', { type: 'button', class: 'btn', style: 'flex:1', disabled: !left || !nItems, onclick: () => run(true) }, 'Arvo koko viikko uudelleen')),
+              el('button', { type: 'button', class: 'btn', style: 'flex:1', disabled: !left || !nItems, onclick: () => run(true) }, nLock ? `Arvo muut uudelleen (${left})` : 'Arvo koko viikko uudelleen')),
+            fut.length ? el('div', { class: 'kicker', style: 'margin:6px 0 0' }, `Lukitse päivä, jota arvonta ei muuta${nLock ? ` · lukittu ${nLock}` : ''}`) : null,
+            fut.length ? el('div', { class: 'draw-days' }, fut.map(dayRow)) : null,
             el('div', { class: 'card-head', style: 'margin:6px 0 0' }, el('div', { class: 'kicker' }, 'Arvontaan kuuluvat ruoat'),
               el('span', { style: 'display:flex;gap:12px' },
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.map((r) => r.id), ...cKeys]) }, 'Kaikki'),
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.filter(isMainDish).map((r) => r.id), ...cKeys]) }, 'Pääruoat'),
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([]) }, 'Ei mitään'))),
-            el('div', { class: 'draw-list', style: 'display:grid;max-height:42vh;overflow-y:auto' },
+            el('div', { class: 'draw-list', style: 'display:grid;max-height:34vh;overflow-y:auto' },
               // RL-1: yhdistelmät listan alussa; poisto ×-napista
               combos.map((c) => el('div', { class: 'draw-combo' }, el('label', { class: 'check' },
                 el('input', { type: 'checkbox', checked: ids.has('combo:' + c.id), onchange: toggle('combo:' + c.id) }),
