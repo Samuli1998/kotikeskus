@@ -417,6 +417,17 @@
       .mealbtn.cur { border: 2px solid var(--accent); background: var(--accent-soft); }
       .mealbtn .c-cur-ok { float: right; margin-left: 8px; font-weight: 800; color: var(--accent-ink); }
       .mealbtn small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+      /* RL-1: päivän useampi ruoka siruina, arvonnan yhdistelmät */
+      .meal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+      .meal-chips .cs-chip { max-width: 100%; text-align: left; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 8px; }
+      .meal-chip-x { font-size: 18px; line-height: 1; opacity: .7; }
+      .meal-add2 { width: 100%; margin: 0 0 8px; }
+      .meal-addbox { display: grid; gap: 10px; }
+      .meal-addbox[hidden] { display: none; }
+      .draw-combo { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+      .draw-combo .check { flex: 1; min-width: 0; border-top: 0; }
+      .draw-newcombo { margin: 6px 0; }
+      .mealbtn[aria-pressed='true'] .c-cur-ok { color: inherit; }
       .tilewrap { position: relative; display: grid; }
       .tilewrap .del { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; font-weight: 800; display: grid; place-items: center; }
       .reward { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -713,6 +724,17 @@
       .mrow .ic { width: 40px; height: 40px; }
       .chip .x { min-width: 32px; min-height: 32px; margin-right: -6px; }
       @media (max-width: 900px) { .chip, .cs-chip { min-height: 40px; } .day { min-height: 56px; } }
+      /* KL-1: kauppalistan reseptisirut (puhelimella vaakavieritys), lehden annossäädin ja ainekset */
+      .gl-rchips { margin: 12px 0 0; }
+      .gl-rchip { padding: 0 2px 0 4px; gap: 0; background: var(--card); }
+      .gl-rc-open { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 2px 0 8px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+      .gl-rc-n { max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
+      .gl-rc-open small { font-weight: 400; color: var(--muted); }
+      .gl-rchip .x { min-width: 40px; min-height: 40px; margin-right: 0; font-size: 18px; }
+      @media (max-width: 900px) { .gl-rchips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; } .gl-rc-n { max-width: 11em; } }
+      .gl-rs-serv { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .gl-rs-list { margin: 0; padding: 0 0 0 20px; display: grid; gap: 4px; }
+      .gl-rs-list small { color: var(--muted); }
 
       /* --- Rohkea ilme: viivakuvakkeet ja Tänään-ruudut --- */
       svg.ln { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -4px; }
@@ -1271,7 +1293,10 @@
         if (!u) return;
         undoSnap = null; toastHide();
         if (u.layoutKey) { if (u.had) layout[u.layoutKey] = u.before; else delete layout[u.layoutKey]; saveLayout(); render(); return; }
-        applyUndo(u.space, u.ops); commit();
+        applyUndo(u.space, u.ops);
+        const mr = state.spaces[u.space].mealRecipe;   // RL-1: tyhjäksi jäänyt id-taulukko pois
+        if (mr) Object.keys(mr).forEach((d) => { if (Array.isArray(mr[d]) && !mr[d].length) delete mr[d]; });
+        commit();
       }
       // Konfetit onnistumisen hetkiin (kauppalista ostettu, päivän työt tehty, palkinto lunastettu)
       function confetti() {
@@ -1847,7 +1872,7 @@
       }
       // YL-4: versioristiriidassa kerrotaan, mikä osa palautui toisen laitteen versioon (vain kk_save-dokumentti)
       const DOC_PART = { finance: 'budjettiasetukset', pantry: 'kotona on -lista', people: 'perheenjäsenet', todos: 'tehtävät', rewards: 'palkinnot', pets: 'lemmikit', dog: 'lemmikin tiedot',
-        modules: 'osioiden valinnat', drawPool: 'arvontalista', grocery: 'kauppalista', events: 'tapahtumat', routines: 'rutiinit', routineDone: 'rutiinikuittaukset', jobs: 'lasten työt', jobDone: 'lasten töiden kuittaukset',
+        modules: 'osioiden valinnat', drawPool: 'arvontalista', drawCombos: 'arvonnan yhdistelmät', grocery: 'kauppalista', events: 'tapahtumat', routines: 'rutiinit', routineDone: 'rutiinikuittaukset', jobs: 'lasten työt', jobDone: 'lasten töiden kuittaukset',
         stars: 'tähdet', chores: 'kotityöt', choreDone: 'kotityökuittaukset', meals: 'ruokalista', mealRecipe: 'ruokalista', recipes: 'reseptit', recipeImg: 'reseptikuvat', bring: 'muista mukaan -lista',
         expenses: 'kulut', bills: 'laskut', care: 'ylläpito', dogDone: 'lemmikin kuittaukset' };
       function docDiff(kind, mine, theirs) {
@@ -2298,7 +2323,7 @@
           if (ui.food === 'reseptit') return openRecipeEdit(null);
           if (ui.food === 'kauppalista') return focusField('#groceryAdd');
           const t = today(), mon = monday(ui.selected), days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(mon, i));
-          return pickMeal(days.find((d) => d >= t && !sp().mealRecipe[d] && !sp().meals[d]) || (days.includes(t) ? t : days[0]));
+          return pickMeal(days.find((d) => d >= t && !hasMeal(d)) || (days.includes(t) ? t : days[0]));
         }
       });
       function openMore() {
@@ -2548,11 +2573,11 @@
           agenda(d, rowsFor('agenda', innerWidth > 900 ? 6 : 3)));
         const rutCard = () => card(routinesCard(d, rowsFor('rutiinit-k', innerWidth > 900 ? 6 : evs.length >= 3 ? 2 : 3)));
         if (space === 'perhe') {
-          const r = recipeById(sp().mealRecipe[d]), meal = sp().meals[d], buy = [...new Map(toBuy().map((g) => [buyKey(g), g])).values()], open = buy.length;   // RU-11
-          const r2 = recipeById(sp().mealRecipe[addDays(d, 1)]), meal2 = sp().meals[addDays(d, 1)];
+          const rs = mealRecipes(d), meal = mealLabel(d), buy = [...new Map(toBuy().map((g) => [buyKey(g), g])).values()], open = buy.length;   // RU-11
+          const meal2 = mealLabel(addDays(d, 1));   // RL-1: päivän kaikki ruoat "A + B"
           const dd = sp().dogDone || {};
           if (modOn('ruoka')) cat.push(
-            ['ruoka', 'Ruokana', () => tile('bt-yellow', 'Ruokana', 'fork', r || meal ? el('b', {}, r ? r.name : meal) : el('b', {}, '+ Valitse ruoka'), () => r ? openRecipe(r) : r || meal ? go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() : pickMeal(d), [`Huomenna: ${r2 ? r2.name : meal2 || 'ei valittu'}`]), 'Päivän ruoka'],
+            ['ruoka', 'Ruokana', () => tile('bt-yellow', 'Ruokana', 'fork', meal ? el('b', {}, meal) : el('b', {}, '+ Valitse ruoka'), () => rs.length > 1 ? openMealDay(d) : rs.length ? openRecipe(rs[0]) : meal ? go(() => { ui.view = 'meals'; ui.food = 'viikko'; })() : pickMeal(d), [`Huomenna: ${meal2 || 'ei valittu'}`]), 'Päivän ruoka'],
             ['kauppa', 'Kauppalista', () => tile('bt-red', 'Kauppalista', 'cart', open ? [el('span', { class: 'big' }, String(open)), ' ', el('small', {}, open === 1 ? 'ostettava' : 'ostettavaa')] : sp().grocery.length ? el('b', {}, 'Kaikki ostettu ✓') : [el('b', {}, 'Lista tyhjä'), el('small', { style: 'display:block' }, '+ Lisää tuote')], go(() => { ui.view = 'meals'; ui.food = 'kauppalista'; }), buy.map((g) => g.text)), 'Ostettavat']);   // TÄ-5: tyhjä lista ≠ kaikki ostettu
           if (modOn('koira')) pets().forEach((pt, i) => { const tasks = pt.tasks || [], doneN = tasks.filter((t) => dd[petDoneKey(pt, d, t)]).length, nextTask = tasks.find((t) => !dd[petDoneKey(pt, d, t)]);
             // TÄ-8: ruoan riittävyys laattaan (sama laskenta kuin Kodissa); KI-9: nimeämätön oletuslemmikki ohjaa nimeämään
@@ -3945,6 +3970,31 @@
         return `${String(n).replace('.', ',')} ${unit}`.trim();
       };
       const recipeById = (id) => id && sp().recipes.find((r) => r.id === id);
+      // RL-1: päivän ruoat. mealRecipe[d] = id (vanha) tai id-taulukko; meals[d] = reseptien nimet ensin, sitten omat tekstit " + "-erotettuina
+      const mealIds = (d) => { const v = sp().mealRecipe[d]; return (Array.isArray(v) ? v : v ? [v] : []).filter((x) => typeof x === 'string' && x); };
+      function mealItems(d) {
+        // Kulutetaan tekstin alusta kunkin reseptin nimi kokonaisena (nimessä voi olla " + "), muuten yksi pala
+        const ids = mealIds(d); let rest = String(sp().meals[d] || '').trim();
+        const take = (n) => { rest = rest.slice(n).replace(/^\s*\+\s*/, '').trim(); };
+        const its = ids.map((id) => {
+          const r = recipeById(id), nm = r && String(r.name || '').trim();
+          if (nm && (rest === nm || rest.startsWith(nm + ' + '))) { take(nm.length); return { id, r, name: r.name }; }
+          const i = rest.indexOf(' + '), part = (i < 0 ? rest : rest.slice(0, i)).trim();
+          take(i < 0 ? rest.length : i);
+          return { id, r, name: r ? r.name : part || 'Resepti' };
+        });
+        return [...its, ...rest.split(' + ').map((x) => x.trim()).filter(Boolean).map((t) => ({ txt: t, name: t }))];
+      }
+      function setMealItems(d, items) {
+        // omassa tekstissä " + " → " +&nbsp;", jotta teksti (esim. poistetun reseptin nimi) pysyy yhtenä ruokana
+        const ids = [...new Set(items.filter((x) => x.id).map((x) => x.id))], txts = items.filter((x) => !x.id).map((x) => String(x.name).replace(/ \+ /g, ' + '));
+        if (!ids.length) delete sp().mealRecipe[d]; else sp().mealRecipe[d] = ids.length === 1 ? ids[0] : ids;
+        const names = [...ids.map((id) => { const x = items.find((y) => y.id === id); return (x.r || recipeById(id) || {}).name || x.name; }), ...txts];
+        if (names.length) sp().meals[d] = names.join(' + '); else delete sp().meals[d];
+      }
+      const hasMeal = (d) => mealIds(d).length > 0 || !!sp().meals[d];
+      const mealRecipes = (d) => mealIds(d).map(recipeById).filter(Boolean);
+      const mealLabel = (d, emo) => { const its = mealItems(d), s = its.map((x) => x.name).join(' + '); return emo && its[0] && its[0].r ? `${its[0].r.emoji || '🍽️'} ${s}` : s; };
       const recImg = (r) => { const u = (sp().recipeImg || {})[r.id]; return typeof u === 'string' && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : ''; };
       const remoEl = (r, cls) => { const u = recImg(r); return u ? el('span', { class: `${cls} img`, role: 'img', 'aria-label': r.name, style: `background-image:url("${u}")` }) : el('span', { class: cls, 'aria-hidden': 'true' }, r.emoji || '🍽️'); };
       const ingText = (r) => (r.ingredients || []).map((i) => [i.qty != null ? String(i.qty).replace('.', ',') : '', i.unit, i.name].filter(Boolean).join(' ')).join('\n');
@@ -3972,6 +4022,33 @@
         serv = Math.max(1, Math.min(200, serv));
         sp().grocery.forEach((x) => { if (x.rid === rid && !x.done) { x.serv = serv; x.qty = fmtQ(x.bqty, x.bunit, serv / (x.rserv || serv)); } });
       }
+      // KL-1: yhden reseptin ostamattomat ainekset pois listalta (rid-osuma); omat rivit ja ostetut säilyvät
+      const listRecName = (rid) => { const r = recipeById(rid), x = sp().grocery.find((g) => g.rid === rid); return r ? r.name : (x && x.from) || 'Resepti'; };
+      function dropRecipe(rid) {
+        const name = listRecName(rid);
+        withUndo(`${name}: ainekset poistettu listalta`, () => { sp().grocery = sp().grocery.filter((y) => !(y.rid === rid && !y.done)); commit(); });
+      }
+      // KL-1: reseptisirun lehti – ainekset, annosmäärä ja poisto
+      function openListRecipe(rid) {
+        const draw = () => {
+          const its = sp().grocery.filter((y) => y.rid === rid && !y.done);
+          if (!its.length) { $('xDlg').close(); return; }
+          const r = recipeById(rid), sv = its[0].serv || 1;
+          const step = (d) => { setListServ(rid, sv + d); commit(); draw(); };
+          fill($('xBody'), el('h2', {}, `${r ? r.emoji || '🍽️' : '🍽️'} ${listRecName(rid)}`),
+            el('p', { class: 'sub', style: 'margin:0' }, `${its.length} ainesta kauppalistalla`),
+            el('div', { class: 'gl-rs-serv' }, el('span', {}, 'Annoksia'),
+              el('span', { style: 'display:flex;gap:8px;align-items:center' },
+                el('button', { type: 'button', class: 'btn round', 'aria-label': 'Vähemmän annoksia', disabled: sv <= 1, onclick: () => step(-1) }, '−'),
+                el('b', { style: 'min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums' }, `${sv} annosta`),
+                el('button', { type: 'button', class: 'btn round', 'aria-label': 'Enemmän annoksia', onclick: () => step(1) }, '+'))),
+            el('ul', { class: 'gl-rs-list' }, its.map((x) => el('li', {}, x.qty ? `${x.text} · ${x.qty}` : x.text, inPantry(x) ? el('small', {}, ' · tarkista kaapista') : null))),
+            el('div', { class: 'actions' },
+              el('button', { type: 'button', class: 'btn danger', onclick: () => { $('xDlg').close(); dropRecipe(rid); } }, 'Poista reseptin ainekset listalta'),
+              el('button', { type: 'button', class: 'btn primary', onclick: () => $('xDlg').close() }, 'Valmis')));
+        };
+        draw(); $('xDlg').showModal();
+      }
 
       function viewMeals() {
         ui.food = ui.food || 'viikko';
@@ -3991,19 +4068,19 @@
       function foodWeek() {
         const mon = monday(ui.selected), t = today();
         const days = WD.map((w, i) => addDays(mon, i));
-        const planned = days.filter((d) => d >= t).map((d) => recipeById(sp().mealRecipe[d])).filter(Boolean);   // RU-12: vain tulevat päivät
-        const free = days.filter((d) => d >= t && !sp().mealRecipe[d] && !sp().meals[d]);
+        const planDays = days.filter((d) => d >= t && mealRecipes(d).length), planned = planDays.flatMap(mealRecipes);   // RU-12: vain tulevat päivät; RL-1: päivän kaikki reseptit
+        const free = days.filter((d) => d >= t && !hasMeal(d));
         return el('section', { class: 'card' },
           // TA-14: viikon siirto on sivun otsikkorivillä (viewMeals)
           el('div', { class: 'row2', style: 'margin-bottom:8px' },
           sp().recipes.length ? el('button', { type: 'button', class: 'btn', onclick: () => openDraw(days) },
             ...withIco('dice', `Arvonta${free.length ? ` (${free.length})` : ''}`)) : null,
-          planned.length ? el('button', { type: 'button', class: 'btn primary', 'aria-label': `Ainekset listalle: ${planned.length} ${planned.length === 1 ? 'päivä' : 'päivää'}`, title: 'Lisää tämän päivän ja tulevien päivien ainekset kauppalistalle', onclick: () => {
+          planned.length ? el('button', { type: 'button', class: 'btn primary', 'aria-label': `Ainekset listalle: ${planDays.length} ${planDays.length === 1 ? 'päivä' : 'päivää'}`, title: 'Lisää tämän päivän ja tulevien päivien ainekset kauppalistalle', onclick: () => {
             const times = new Map(); planned.forEach((r) => times.set(r, (times.get(r) || 0) + 1));   // sama resepti kahdesti = tuplamäärä
             let n = 0; times.forEach((k, r) => { n += addRecipeToList(r, (r.servings || 4) * k); }); commit(); toast(`${times.size} reseptin ainekset (${n}) lisätty kauppalistalle`);
-          } }, ...withIco('cart', `Ainekset (${planned.length} pv)`)) : null),   // lyhyt teksti mahtuu 360 px:iin
+          } }, ...withIco('cart', `Ainekset (${planDays.length} pv)`)) : null),   // lyhyt teksti mahtuu 360 px:iin
           el('div', { class: 'meals' }, days.map((d, i) => {
-            const r = recipeById(sp().mealRecipe[d]), txt = r ? `${r.emoji || '🍽️'} ${r.name}` : sp().meals[d];
+            const txt = mealLabel(d, true);
             return el('div', { class: 'meal' }, el('b', { class: d === t ? 'today' : '' }, `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.`),
               el('button', { type: 'button', class: `mealbtn${txt ? '' : ' empty'}`, 'aria-label': `${WD[i]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}.: ${txt || 'ei valittu'}`, onclick: () => pickMeal(d) }, txt || '+ Valitse ruoka'));
           })));
@@ -4017,26 +4094,38 @@
         return sp().drawPool;
       }
       // replace = arvo myös jo valitut päivät uudelleen (menneet päivät jäävät aina ennalleen)
+      // RL-1: yhdistelmät (sp().drawCombos = [{id, name, ids}]) ovat arvontalistalla muodossa combo:ID
+      const drawCombos = () => (Array.isArray(sp().drawCombos) ? sp().drawCombos : []).filter((c) => c && c.id && Array.isArray(c.ids));
+      const comboRecipes = (c) => c.ids.map(recipeById).filter(Boolean);
+      function drawItems() {   // arvottavat vaihtoehdot: { key, rs }
+        const ids = new Set(drawPool());
+        return [...sp().recipes.filter((r) => ids.has(r.id)).map((r) => ({ key: r.id, rs: [r] })),
+          ...drawCombos().filter((c) => ids.has('combo:' + c.id)).map((c) => ({ key: comboRecipes(c).map((r) => r.id).join('+'), rs: comboRecipes(c) })).filter((x) => x.rs.length)];
+      }
       function randomWeek(days, replace) {
-        const t = today(), ids = new Set(drawPool());
-        const pool = sp().recipes.filter((r) => ids.has(r.id));
+        const t = today(), pool = drawItems();
         if (!pool.length) return 0;
-        const used = new Set(days.map((d) => addDays(d, -7)).concat(replace ? [] : days).map((d) => sp().mealRecipe[d]).filter(Boolean));
+        const used = new Set(days.map((d) => addDays(d, -7)).concat(replace ? [] : days).map((d) => mealIds(d).join('+')).filter(Boolean));
         let n = 0;
         days.forEach((d) => {
-          if (d < t || (!replace && (sp().mealRecipe[d] || sp().meals[d]))) return;
-          const fresh = pool.filter((r) => !used.has(r.id)), c = fresh.length ? fresh : pool;
-          const r = c[Math.floor(Math.random() * c.length)];
-          sp().mealRecipe[d] = r.id; sp().meals[d] = r.name; used.add(r.id); n++;
+          if (d < t || (!replace && hasMeal(d))) return;
+          const fresh = pool.filter((x) => !used.has(x.key)), c = fresh.length ? fresh : pool;
+          const x = c[Math.floor(Math.random() * c.length)];
+          setMealItems(d, x.rs.map((r) => ({ id: r.id, r, name: r.name }))); used.add(x.key); n++;
         });
         if (n) commit();
         return n;
       }
       function openDraw(days) {
         const draw = () => {
-          const ids = new Set(drawPool()), t = today();
-          const free = days.filter((d) => d >= t && !sp().mealRecipe[d] && !sp().meals[d]).length, left = days.filter((d) => d >= t).length;
+          const ids = new Set(drawPool()), t = today(), combos = drawCombos(), nItems = drawItems().length;
+          const nRec = sp().recipes.filter((r) => ids.has(r.id)).length, nCombo = combos.filter((c) => ids.has('combo:' + c.id)).length;
+          const free = days.filter((d) => d >= t && !hasMeal(d)).length, left = days.filter((d) => d >= t).length;
           const setPool = (list) => { sp().drawPool = list; save(); draw(); };
+          const cKeys = combos.map((c) => 'combo:' + c.id);
+          // ikkunan päällä Kumoa-toast ei ole painettavissa → poisto vahvistetaan
+          const delCombo = (c) => confirmDlg(`Poistetaanko yhdistelmä ${c.name}?`, 'Reseptit säilyvät, vain yhdistelmä poistuu arvonnasta.', 'Poista', () => {
+            sp().drawCombos = drawCombos().filter((x) => x.id !== c.id); sp().drawPool = drawPool().filter((x) => x !== 'combo:' + c.id); save(); draw(); toast(`Yhdistelmä poistettu: ${c.name}`); });
           const recs = sp().recipes.slice().sort((a, b) => (isMainDish(b) - isMainDish(a)) || (a.folder || '').localeCompare(b.folder || '', 'fi') || a.name.localeCompare(b.name, 'fi'));
           const run = (replace) => {
             let n = 0;
@@ -4044,55 +4133,111 @@
             if (replace) withUndo('Viikon ruoat arvottiin uudelleen', () => { n = randomWeek(days, true); });
             else n = randomWeek(days, false);
             $('xDlg').close(); render();
-            if (!replace || !n) toast(n ? `Arvottiin ruoka ${n} päivälle. Napauta päivää vaihtaaksesi.` : 'Arvottavia päiviä tai ruokia ei ollut.');
+            if (!replace || !n) toast(n ? `Arvottiin ruoka ${n} päivälle. Napauta päivää vaihtaaksesi tai lisätäksesi toisen ruoan.` : 'Arvottavia päiviä tai ruokia ei ollut.');
           };
+          const toggle = (key) => (e) => { const l = drawPool().filter((x) => x !== key); if (e.target.checked) l.push(key); setPool(l); };
           fill($('xBody'), el('h2', {}, ln('dice'), ' Viikon arvonta'),
-            el('p', { class: 'sub', style: 'margin:0' }, `Arvonnassa ovat mukana vain valitut ruoat (${ids.size}/${sp().recipes.length}). Menneet päivät eivät muutu.`),
+            el('p', { class: 'sub', style: 'margin:0' }, `Arvonnassa ovat mukana vain valitut ruoat (${nRec}/${sp().recipes.length}${combos.length ? `, yhdistelmiä ${nCombo}/${combos.length}` : ''}). Menneet päivät eivät muutu.`),
             el('div', { class: 'actions', style: 'justify-content:stretch;flex-wrap:wrap' },
-              el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !free || !ids.size, onclick: () => run(false) }, `Arvo tyhjät päivät (${free})`),
-              el('button', { type: 'button', class: 'btn', style: 'flex:1', disabled: !left || !ids.size, onclick: () => run(true) }, 'Arvo koko viikko uudelleen')),
+              el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !free || !nItems, onclick: () => run(false) }, `Arvo tyhjät päivät (${free})`),
+              el('button', { type: 'button', class: 'btn', style: 'flex:1', disabled: !left || !nItems, onclick: () => run(true) }, 'Arvo koko viikko uudelleen')),
             el('div', { class: 'card-head', style: 'margin:6px 0 0' }, el('div', { class: 'kicker' }, 'Arvontaan kuuluvat ruoat'),
               el('span', { style: 'display:flex;gap:12px' },
-                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool(sp().recipes.map((r) => r.id)) }, 'Kaikki'),
-                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool(sp().recipes.filter(isMainDish).map((r) => r.id)) }, 'Pääruoat'),
+                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.map((r) => r.id), ...cKeys]) }, 'Kaikki'),
+                el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.filter(isMainDish).map((r) => r.id), ...cKeys]) }, 'Pääruoat'),
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([]) }, 'Ei mitään'))),
-            el('div', { style: 'display:grid;max-height:42vh;overflow-y:auto' }, recs.map((r) => el('label', { class: 'check' },
-              el('input', { type: 'checkbox', checked: ids.has(r.id), onchange: (e) => { const l = drawPool().filter((x) => x !== r.id); if (e.target.checked) l.push(r.id); setPool(l); } }),
+            el('div', { class: 'draw-list', style: 'display:grid;max-height:42vh;overflow-y:auto' },
+              // RL-1: yhdistelmät listan alussa; poisto ×-napista
+              combos.map((c) => el('div', { class: 'draw-combo' }, el('label', { class: 'check' },
+                el('input', { type: 'checkbox', checked: ids.has('combo:' + c.id), onchange: toggle('combo:' + c.id) }),
+                el('span', { class: 'txt' }, `${comboRecipes(c).map((r) => r.emoji || '🍽️').slice(0, 3).join('')} ${c.name}`, el('div', { class: 'meta' }, `Yhdistelmä · ${comboRecipes(c).map((r) => r.name).join(' + ') || 'reseptit poistettu'}`))),
+                el('button', { type: 'button', class: 'btn round', 'aria-label': `Poista yhdistelmä: ${c.name}`, title: 'Poista yhdistelmä', onclick: () => delCombo(c) }, '×'))),
+              el('button', { type: 'button', class: 'mealbtn empty draw-newcombo', onclick: () => openCombo(draw) }, '+ Uusi yhdistelmä'),
+              recs.map((r) => el('label', { class: 'check' },
+              el('input', { type: 'checkbox', checked: ids.has(r.id), onchange: toggle(r.id) }),
               el('span', { class: 'txt' }, `${r.emoji || '🍽️'} ${r.name}`, el('div', { class: 'meta' }, r.folder || ''))))),
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); render(); } }, 'Sulje')));
         };
         draw(); $('xDlg').showModal();
       }
+      // RL-1: päivän ruoat siruina (napautus poistaa); tyhjä päivä: valinta asettaa ja sulkee; muuten "+ Lisää toinen ruoka" lisää
       function pickMeal(d) {
-        const cur = recipeById(sp().mealRecipe[d]), curTxt = cur ? '' : sp().meals[d] || '';
+        let adding = false;
         const q = el('input', { type: 'text', placeholder: 'Hae reseptiä', 'aria-label': 'Hae reseptiä', class: 'c-srch', style: 'width:100%;box-sizing:border-box' });
-        const own = el('input', { type: 'text', maxlength: 60, placeholder: 'Oma ruoka, esim. pizza', 'aria-label': 'Oma ruoka', value: curTxt });
+        const own = el('input', { type: 'text', maxlength: 60, placeholder: 'Oma ruoka, esim. pizza', 'aria-label': 'Oma ruoka' });
         const list = el('div', { style: 'display:grid;gap:6px;max-height:46vh;overflow-y:auto' });
-        const set = (r, txt) => {
-          if (r) { sp().mealRecipe[d] = r.id; sp().meals[d] = r.name; }
-          else { delete sp().mealRecipe[d]; if (txt) sp().meals[d] = txt; else delete sp().meals[d]; }
+        const set = (r, txt) => {   // lisää päivän nykyisten ruokien perään (tyhjällä päivällä = asettaa)
+          const its = mealItems(d);
+          if (r ? !its.some((x) => x.id === r.id) : txt) setMealItems(d, [...its, r ? { id: r.id, r, name: r.name } : { txt, name: txt }]);
           $('xDlg').close(); commit();
         };
-        const draw = () => {
-          const s0 = q.value.trim().toLowerCase();
+        const drawList = () => {
+          const s0 = q.value.trim().toLowerCase(), on = new Set(mealIds(d));
           const rs = sp().recipes.filter((r) => !s0 || r.name.toLowerCase().includes(s0) || (r.folder || '').toLowerCase().includes(s0)).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
-          list.replaceChildren(...(rs.length ? rs.map((r) => el('button', { type: 'button', class: `mealbtn${cur && cur.id === r.id ? ' cur' : ''}`, 'aria-current': cur && cur.id === r.id ? 'true' : null, onclick: () => set(r) },
-            cur && cur.id === r.id ? el('span', { class: 'c-cur-ok', 'aria-hidden': 'true' }, '✓') : null, `${r.emoji || '🍽️'} ${r.name}`, el('small', {}, [r.folder, r.time ? `${r.time} min` : ''].filter(Boolean).join(' · '))))
+          list.replaceChildren(...(rs.length ? rs.map((r) => el('button', { type: 'button', class: `mealbtn${on.has(r.id) ? ' cur' : ''}`, 'aria-current': on.has(r.id) ? 'true' : null, onclick: () => set(r) },
+            on.has(r.id) ? el('span', { class: 'c-cur-ok', 'aria-hidden': 'true' }, '✓') : null, `${r.emoji || '🍽️'} ${r.name}`, el('small', {}, [r.folder, r.time ? `${r.time} min` : ''].filter(Boolean).join(' · '))))
             : [el('div', { class: 'empty' }, sp().recipes.length ? 'Ei osumia.' : 'Reseptikansio on tyhjä.')]));
         };
-        q.addEventListener('input', draw); draw();
+        q.addEventListener('input', drawList);
         own.addEventListener('keydown', (e) => { if (e.key === 'Enter') set(null, own.value.trim()); });
         // RU-1: Sulje on toissijainen; kun omassa ruoassa on tekstiä, pääpainike on Tallenna (ei hukkaa kirjoitettua)
-        const saveOwn = el('button', { type: 'button', class: 'btn primary', hidden: !own.value.trim(), onclick: () => set(null, own.value.trim()) }, 'Tallenna');
+        const saveOwn = el('button', { type: 'button', class: 'btn primary', hidden: true, onclick: () => set(null, own.value.trim()) }, 'Tallenna');
         own.addEventListener('input', () => { saveOwn.hidden = !own.value.trim(); });
-        fill($('xBody'), el('h2', {}, `${WD[wdIdx(d)]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}. – mitä syödään?`),
-          sp().recipes.length > 5 ? q : null, list,
-          own,
-          el('div', { class: 'actions', style: 'flex-wrap:wrap' },
-            cur || curTxt ? el('button', { type: 'button', class: 'btn danger', onclick: () => set(null, '') }, 'Tyhjennä') : null,
-            cur ? el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); openRecipe(cur); } }, 'Avaa resepti') : null,
-            el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Sulje'), saveOwn));
+        const draw = () => {
+          const its = mealItems(d), rs = its.filter((x) => x.r).map((x) => x.r), open = !its.length || adding;
+          const remove = (x) => { setMealItems(d, mealItems(d).filter((y) => (x.id ? y.id !== x.id : y.id || y.name !== x.name))); commit(); draw(); $('xDlg').focus(); };
+          drawList();
+          fill($('xBody'), el('h2', {}, `${WD[wdIdx(d)]} ${parse(d).getDate()}.${parse(d).getMonth() + 1}. – mitä syödään?`),
+            its.length ? el('div', { class: 'meal-chips', role: 'group', 'aria-label': 'Päivän ruoat' }, its.map((x) => el('button', { type: 'button', class: 'cs-chip', 'aria-label': `Poista: ${x.name}`, title: 'Poista päivältä', onclick: () => remove(x) },
+              `${x.r ? `${x.r.emoji || '🍽️'} ` : ''}${x.name}`, el('span', { class: 'meal-chip-x', 'aria-hidden': 'true' }, '×')))) : null,
+            its.length && !adding ? el('button', { type: 'button', class: 'btn primary meal-add2', onclick: () => { adding = true; draw(); $('xDlg').focus(); } }, '+ Lisää toinen ruoka') : null,
+            its.length && adding ? el('div', { class: 'kicker', style: 'margin:4px 0 6px' }, 'Lisää toinen ruoka') : null,
+            el('div', { class: 'meal-addbox', hidden: !open }, sp().recipes.length > 5 ? q : null, list, own),
+            el('div', { class: 'actions', style: 'flex-wrap:wrap' },
+              its.length ? el('button', { type: 'button', class: 'btn danger', onclick: () => { setMealItems(d, []); $('xDlg').close(); commit(); } }, 'Tyhjennä') : null,
+              rs.length ? el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); if (rs.length > 1) openMealDay(d); else openRecipe(rs[0]); } }, rs.length > 1 ? 'Avaa reseptit' : 'Avaa resepti') : null,
+              el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Sulje'), open ? saveOwn : null));
+        };
+        draw();
         $('xDlg').showModal();
+      }
+      // RL-1: päivän useampi resepti → valitse avattava (Tänään-laatta)
+      function openMealDay(d) {
+        const rs = mealRecipes(d);
+        fill($('xBody'), el('h2', {}, d === today() ? 'Ruokana tänään' : `Ruokana ${fmtDate(d)}`),
+          el('div', { style: 'display:grid;gap:6px' }, rs.map((r) => el('button', { type: 'button', class: 'mealbtn', onclick: () => { $('xDlg').close(); openRecipe(r); } },
+            `${r.emoji || '🍽️'} ${r.name}`, el('small', {}, [r.folder, r.time ? `${r.time} min` : ''].filter(Boolean).join(' · '))))),
+          el('div', { class: 'actions', style: 'flex-wrap:wrap' },
+            el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); pickMeal(d); } }, 'Muokkaa päivän ruokia'),
+            el('button', { type: 'button', class: 'btn primary', onclick: () => $('xDlg').close() }, 'Sulje')));
+        $('xDlg').showModal();
+      }
+      // RL-1: uusi arvonnan yhdistelmä (2+ reseptiä yhtenä vaihtoehtona); avautuu arvonnan päälle pkDlg:hen
+      function openCombo(after) {
+        const sel = [], q = el('input', { type: 'text', placeholder: 'Hae reseptiä', 'aria-label': 'Hae reseptiä', class: 'c-srch', style: 'width:100%;box-sizing:border-box' });
+        const name = el('input', { type: 'text', maxlength: 60, 'aria-label': 'Yhdistelmän nimi', placeholder: 'Nimi, esim. Soijasuikaleet + Sienikastike' });
+        const list = el('div', { style: 'display:grid;gap:6px;max-height:36vh;overflow-y:auto' }), info = el('p', { class: 'sub', style: 'margin:0' });
+        const ok = el('button', { type: 'button', class: 'btn primary', onclick: () => {
+          if (sel.length < 2) return;
+          const rs = sel.map(recipeById).filter(Boolean), c = { id: uid(), name: name.value.trim() || rs.map((r) => r.name).join(' + '), ids: rs.map((r) => r.id) };
+          sp().drawCombos = [...drawCombos(), c]; sp().drawPool = [...drawPool(), 'combo:' + c.id]; save();
+          $('pkDlg').close(); if (after) after(); toast(`Yhdistelmä lisätty arvontaan: ${c.name}`);
+        } }, 'Tallenna');
+        const draw = () => {
+          const s0 = q.value.trim().toLowerCase();
+          const rs = sp().recipes.filter((r) => sel.includes(r.id) || !s0 || r.name.toLowerCase().includes(s0)).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+          list.replaceChildren(...rs.map((r) => el('button', { type: 'button', class: 'mealbtn', 'aria-pressed': String(sel.includes(r.id)),
+            onclick: () => { const i = sel.indexOf(r.id); if (i >= 0) sel.splice(i, 1); else sel.push(r.id); draw(); } },
+            sel.includes(r.id) ? el('span', { class: 'c-cur-ok', 'aria-hidden': 'true' }, '✓') : null, `${r.emoji || '🍽️'} ${r.name}`, r.folder ? el('small', {}, r.folder) : null)));
+          const names = sel.map(recipeById).filter(Boolean).map((r) => r.name);
+          info.textContent = names.length ? `Valittu: ${names.join(' + ')}` : 'Valitse vähintään kaksi ruokaa, jotka arvotaan yhdessä samalle päivälle.';
+          name.placeholder = names.length > 1 ? names.join(' + ') : 'Nimi, esim. Soijasuikaleet + Sienikastike';
+          ok.disabled = sel.length < 2;
+        };
+        q.addEventListener('input', draw); draw();
+        fill($('pkBody'), el('h2', {}, 'Uusi yhdistelmä'), info, sp().recipes.length > 5 ? q : null, list, name,
+          el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Peruuta'), ok));
+        $('pkDlg').showModal();
       }
 
       function foodRecipes() {
@@ -4193,13 +4338,13 @@
         buy.forEach((x) => { const k = buyKey(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
         const cats = CATS.filter((c) => buy.some((x) => catOf(x) === c));
         const rids = [...new Set(open.filter((x) => x.rid).map((x) => x.rid))];
-        const recRow = (rid) => {
-          const x = g.find((y) => y.rid === rid && !y.done), r = recipeById(rid), sv = x.serv || 1;
-          return el('div', { class: 'check' }, el('span', { class: 'txt' }, `${r ? r.emoji || '🍽️' : '🍽️'} ${r ? r.name : x.from}`),
-            el('span', { style: 'display:flex;gap:8px;align-items:center' },
-              el('button', { type: 'button', class: 'btn round', 'aria-label': 'Vähemmän annoksia', onclick: () => { setListServ(rid, sv - 1); commit(); } }, '−'),
-              el('b', { style: 'min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums' }, `${sv} annosta`),
-              el('button', { type: 'button', class: 'btn round', 'aria-label': 'Enemmän annoksia', onclick: () => { setListServ(rid, sv + 1); commit(); } }, '+')));
+        // KL-1: reseptisiru – napautus avaa lehden (ainekset, annokset), × poistaa vain tämän reseptin ainekset
+        const recChip = (rid) => {
+          const r = recipeById(rid), name = listRecName(rid), n = open.filter((y) => y.rid === rid).length;
+          return el('span', { class: 'chip gl-rchip' },
+            el('button', { type: 'button', class: 'gl-rc-open', 'aria-label': `${name}: ${n} ainesta listalla, näytä`, onclick: () => openListRecipe(rid) },
+              el('span', { class: 'gl-rc-n' }, `${r ? r.emoji || '🍽️' : '🍽️'} ${name}`), el('small', {}, `· ${n} ainesta`)),
+            el('button', { type: 'button', class: 'x', 'aria-label': `Poista reseptin ${name} ainekset listalta`, onclick: () => dropRecipe(rid) }, '×'));
         };
         const groupRow = (items) => {   // sama aines useasta reseptistä = yksi rivi
           const x = items[0], qty = sumQty(items.map((y) => y.qty));
@@ -4217,7 +4362,7 @@
             modOn('talous') ? el('button', { type: 'button', class: 'btn', title: 'Kirjaa kauppaostos budjettiin', onclick: () => { MS = 'perhe'; openExpense({ cat: (finance().cats.find((c) => /ruoka/i.test(c.name)) || {}).id, note: 'Kauppa', scope: 'perhe' }); } }, ...withIco('card', 'Kirjaa ostos')) : null),
           // RU-24: staattinen reseptilähde-siru poistettu (lähde näkyy rivien metassa)
           el('section', { class: 'card' }, el('div', { class: 'addrow', style: 'margin-top:0' }, inp, el('button', { type: 'button', class: 'btn round primary', 'aria-label': 'Lisää', onclick: add }, '+'))),
-          rids.length ? el('section', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'kicker', style: 'margin-bottom:4px' }, 'Resepteistä · muuta annosmäärää'), rids.map(recRow)) : null,
+          rids.length ? el('div', { class: 'chips gl-rchips', role: 'group', 'aria-label': 'Reseptien ainekset listalla' }, rids.map(recChip)) : null,
           !cats.length && !done.length && !shelf.length ? el('div', { class: 'card empty', style: 'margin-top:12px' }, 'Lista on tyhjä. Lisää tuotteita tai avaa resepti ja valitse "Lisää ainekset kauppalistalle".') : null,
           cats.length && !swipeKnown() ? el('p', { class: 'hint' }, 'Vinkki: pyyhkäise riviä oikealle kuitataksesi tai vasemmalle poistaaksesi.') : null,
           cats.map((c) => el('section', { class: 'card', style: 'margin-top:12px' }, el('div', { class: 'kicker', style: 'margin-bottom:4px' }, c),
@@ -4378,15 +4523,27 @@
           el('div', { class: 'kicker', style: 'margin-top:12px' }, 'Lisää ruokalistalle'),
           el('div', { class: 'addrow meal-add', style: 'margin-top:6px' }, daySel, el('button', { type: 'button', class: 'btn', onclick: () => {
             const d = daySel.value; if (!d) return;
-            const go = () => { sp().mealRecipe[d] = r.id; sp().meals[d] = r.name; commit(); $('rDlg').close(); toast(`${r.name} ruokalistalle: ${d === today() ? 'tänään' : d === addDays(today(), 1) ? 'huomenna' : fmtDate(d)}`); };
-            const old = sp().meals[d];
-            if (old && old !== r.name) confirmDlg(`Korvataanko ${old}?`, `${cap(fmtDate(d))} ruokalistalla on jo ${old}.`, 'Korvaa', go); else go();
+            const when = d === today() ? 'tänään' : d === addDays(today(), 1) ? 'huomenna' : fmtDate(d), me = { id: r.id, r, name: r.name };
+            const go = (add) => { setMealItems(d, add ? [...mealItems(d), me] : [me]); commit(); $('rDlg').close(); toast(`${r.name} ruokalistalle: ${when}`); };
+            const old = mealLabel(d);
+            if (mealIds(d).includes(r.id)) { $('rDlg').close(); toast(`${r.name} on jo ruokalistalla: ${when}`); return; }
+            if (!old) return go(false);
+            // RL-1: varattu päivä: korvaa tai lisää toiseksi ruoaksi (confirmDlg + lisänappi)
+            confirmDlg(`Korvataanko ${old}?`, `${cap(fmtDate(d))} ruokalistalla on jo ${old}. Voit myös lisätä tämän toiseksi ruoaksi.`, 'Korvaa', () => go(false));
+            $('pkBody').querySelector('.actions').prepend(el('button', { type: 'button', class: 'btn primary', onclick: () => { $('pkDlg').close(); go(true); } }, 'Lisää toiseksi'));
           } }, ln('cal'), ' Lisää')),
           r.steps ? el('div', {}, el('div', { class: 'kicker', style: 'margin-top:14px' }, 'Valmistus'), el('ol', { style: 'padding-left:20px;margin:6px 0' }, r.steps.split('\n').filter((x) => x.trim()).map((x) => el('li', { style: 'margin-bottom:6px' }, x.replace(/^\d+[.)]\s*/, ''))))) : null,
           r.source ? el('p', { class: 'sub' }, 'Lähde: ', /^https?:\/\//.test(r.source) ? el('a', { href: r.source, target: '_blank', rel: 'noopener' }, r.source) : r.source) : null,
           el('div', { class: 'actions sticky-actions', style: 'margin-top:10px' },   // RU-5: napit näkyvissä pitkälläkin reseptillä
-            el('button', { type: 'button', class: 'btn danger', onclick: () => { $('rDlg').close(); const nDays = Object.values(sp().mealRecipe || {}).filter((v) => v === r.id).length;   // MU-27: kerro liitännäiset
-            withUndo(`Resepti poistettu: ${r.name}${nDays ? ` ja ruokalistalta ${nDays} ${nDays === 1 ? 'päivä' : 'päivää'}` : ''}`, () => { sp().recipes = sp().recipes.filter((x) => x.id !== r.id); if (sp().recipeImg) delete sp().recipeImg[r.id]; if (Array.isArray(sp().drawPool)) sp().drawPool = sp().drawPool.filter((x) => x !== r.id); Object.keys(sp().mealRecipe).forEach((d) => { if (sp().mealRecipe[d] === r.id) delete sp().mealRecipe[d]; }); commit(); }); } }, 'Poista'),
+            el('button', { type: 'button', class: 'btn danger', onclick: () => { $('rDlg').close(); const mDays = Object.keys(sp().mealRecipe || {}).filter((d) => mealIds(d).includes(r.id)), nDays = mDays.length;   // MU-27: kerro liitännäiset
+            withUndo(`Resepti poistettu: ${r.name}${nDays ? ` ja ruokalistalta ${nDays} ${nDays === 1 ? 'päivä' : 'päivää'}` : ''}`, () => { const dayIts = mDays.map((d) => [d, mealItems(d)]);   // luetaan ennen poistoa, jotta nimi tunnistetaan kokonaisena
+              sp().recipes = sp().recipes.filter((x) => x.id !== r.id); if (sp().recipeImg) delete sp().recipeImg[r.id]; if (Array.isArray(sp().drawPool)) sp().drawPool = sp().drawPool.filter((x) => x !== r.id);
+              // RL-1: päivältä pois vain tämä resepti (nimi jää tekstinä kuten ennen); yhdistelmistä pois, alle 2 reseptin yhdistelmä poistuu
+              dayIts.forEach(([d, its]) => { setMealItems(d, its.map((x) => (x.id === r.id ? { txt: r.name, name: r.name } : x))); });
+              if (Array.isArray(sp().drawCombos)) { const gone = sp().drawCombos.filter((c) => c.ids.filter((x) => x !== r.id).length < 2).map((c) => 'combo:' + c.id);
+                sp().drawCombos = sp().drawCombos.filter((c) => !gone.includes('combo:' + c.id)).map((c) => ({ ...c, ids: c.ids.filter((x) => x !== r.id) }));
+                if (Array.isArray(sp().drawPool)) sp().drawPool = sp().drawPool.filter((x) => !gone.includes(x)); }
+              commit(); }); } }, 'Poista'),
             el('button', { type: 'button', class: 'btn', onclick: () => { $('rDlg').close(); openRecipeEdit(r); } }, 'Muokkaa'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => $('rDlg').close() }, 'Sulje'))].filter(Boolean));
       }
@@ -4426,8 +4583,11 @@
         if (!name || !ingredients.length) { e.preventDefault(); showErr($(name ? 'reIng' : 'reName'), name ? 'Kirjoita vähintään yksi aines.' : 'Anna reseptille nimi.'); return; }   // YL-10
         if (editingR) editingR = sp().recipes.find((x) => x.id === editingR.id) || editingR;   // reaaliaikainen päivitys voi korvata olion
         const r = editingR || { id: uid() };
+        // RL-1: nimen muuttuessa päivien ruoat luetaan vanhalla nimellä ja kirjoitetaan uudella (ei haamuruokaa " + "-nimestä)
+        const dayIts = editingR && editingR.name !== name ? Object.keys(sp().mealRecipe || {}).filter((d) => mealIds(d).includes(r.id)).map((d) => [d, mealItems(d)]) : [];
         Object.assign(r, { name, emoji: $('reEmoji').value, folder: normFolder($('reFolder').value, r.id), time: Number($('reTime').value) || null,
           servings: Math.max(1, Number($('reServ').value) || 4), ingredients, steps: $('reSteps').value.trim(), source: $('reSource').value.trim() });
+        dayIts.forEach(([d, its]) => setMealItems(d, its.map((x) => (x.id === r.id ? { id: r.id, r, name: r.name } : x))));
         if (!editingR) { sp().recipes.push(r); if (Array.isArray(sp().drawPool) && isMainDish(r)) sp().drawPool.push(r.id); }
         if (editImg !== undefined) { sp().recipeImg ||= {}; if (editImg) sp().recipeImg[r.id] = editImg; else delete sp().recipeImg[r.id]; }
         ui.food = 'reseptit';
