@@ -3538,7 +3538,7 @@
           fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? 'Tiliote omaan talouteen' : 'Tiliote yhteiseen talouteen'),
             el('p', { class: 'sub', style: 'margin:0' }, `${items.length} menoa${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${skippedIn} tuloa ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
             ppl.length ? el('div', { class: 'cs', role: 'group', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
-            el('div', { style: 'display:grid;max-height:48vh;overflow-y:auto' }, items.length ? items.map((r) => { const c = catById(r.cat);
+            el('div', { style: 'display:grid;grid-auto-rows:max-content;max-height:48vh;overflow-y:auto' }, items.length ? items.map((r) => { const c = catById(r.cat);
               return el('div', { class: 'mrow', style: r.on ? '' : 'opacity:.45' },
                 el('input', { type: 'checkbox', checked: r.on, 'aria-label': `Tuo ${r.payee}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
                 el('span', { class: 't' }, el('b', {}, r.payee || r.desc || 'Tuntematon'),
@@ -4175,7 +4175,7 @@
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.map((r) => r.id), ...cKeys]) }, 'Kaikki'),
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([...sp().recipes.filter(isMainDish).map((r) => r.id), ...cKeys]) }, 'Pääruoat'),
                 el('button', { type: 'button', class: 'linkbtn', onclick: () => setPool([]) }, 'Ei mitään'))),
-            el('div', { class: 'draw-list', style: 'display:grid;max-height:34vh;overflow-y:auto' },
+            el('div', { class: 'draw-list', style: 'display:grid;grid-auto-rows:max-content;max-height:34vh;overflow-y:auto' },
               // RL-1: yhdistelmät listan alussa; poisto ×-napista
               combos.map((c) => el('div', { class: 'draw-combo' }, el('label', { class: 'check' },
                 el('input', { type: 'checkbox', checked: ids.has('combo:' + c.id), onchange: toggle('combo:' + c.id) }),
@@ -4194,7 +4194,7 @@
         let adding = false;
         const q = el('input', { type: 'text', placeholder: 'Hae reseptiä', 'aria-label': 'Hae reseptiä', class: 'c-srch', style: 'width:100%;box-sizing:border-box' });
         const own = el('input', { type: 'text', maxlength: 60, placeholder: 'Oma ruoka, esim. pizza', 'aria-label': 'Oma ruoka' });
-        const list = el('div', { style: 'display:grid;gap:6px;max-height:46vh;overflow-y:auto' });
+        const list = el('div', { style: 'display:grid;grid-auto-rows:max-content;gap:6px;max-height:46vh;overflow-y:auto' });
         const set = (r, txt) => {   // lisää päivän nykyisten ruokien perään (tyhjällä päivällä = asettaa)
           const its = mealItems(d);
           if (r ? !its.some((x) => x.id === r.id) : txt) setMealItems(d, [...its, r ? { id: r.id, r, name: r.name } : { txt, name: txt }]);
@@ -4245,7 +4245,7 @@
       function openCombo(after) {
         const sel = [], q = el('input', { type: 'text', placeholder: 'Hae reseptiä', 'aria-label': 'Hae reseptiä', class: 'c-srch', style: 'width:100%;box-sizing:border-box' });
         const name = el('input', { type: 'text', maxlength: 60, 'aria-label': 'Yhdistelmän nimi', placeholder: 'Nimi, esim. Soijasuikaleet + Sienikastike' });
-        const list = el('div', { style: 'display:grid;gap:6px;max-height:36vh;overflow-y:auto' }), info = el('p', { class: 'sub', style: 'margin:0' });
+        const list = el('div', { style: 'display:grid;grid-auto-rows:max-content;gap:6px;max-height:36vh;overflow-y:auto' }), info = el('p', { class: 'sub', style: 'margin:0' });
         const ok = el('button', { type: 'button', class: 'btn primary', onclick: () => {
           if (sel.length < 2) return;
           const rs = sel.map(recipeById).filter(Boolean), c = { id: uid(), name: name.value.trim() || rs.map((r) => r.name).join(' + '), ids: rs.map((r) => r.id) };
