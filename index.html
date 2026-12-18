@@ -2530,7 +2530,10 @@
         const views = { today: viewToday, calendar: viewCalendar, routines: viewRoutines, jobs: viewJobs, todos: viewTodos, meals: viewMeals, money: viewMoney, home: viewHome, settings: () => { openSettings(); ui.view = 'today'; return viewToday(); } };
         // Ilman onnistunutta latausta ei näytetä perheen luontia eikä tyhjää näkymää: latausruutu tai virhekortti
         const noLoad = !!cloud.user && !cloud.loaded && ui.view !== 'settings' && (setup || !cloud.cached);
+        const vkey = `${ui.space}|${ui.view}|${ui.food || ''}|${ui.money || ''}|${ui.home || ''}`, snap = vkey === lastScrollKey ? scrollSnap($('main')) : null;
         $('main').replaceChildren(noLoad ? (cloud.online ? skeletonNode() : viewLoadError()) : setup ? viewSetup() : views[ui.view]());
+        if (snap) scrollRestore($('main'), snap);
+        lastScrollKey = vkey;
         // KI-6: latausruudussa "Ladataan…"; perheen luonnissa ei ole vielä tallennettavaa, joten merkki piiloon (paikka säilyy)
         if (noLoad && cloud.online) syncBadge('load');
         $('syncState').style.visibility = setup && !noLoad ? 'hidden' : '';
@@ -2541,7 +2544,19 @@
       // Näkymän vaihtuessa liuku sisään (suunta välilehtien järjestyksen mukaan), otsikko yläpalkkiin vierittäessä,
       // kelluvan napin toiminto ja kauppalistan määrä sovelluskuvakkeeseen
       const topIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => document.body.classList.toggle('scrolled', !e.isIntersecting && e.boundingClientRect.top < 0))) : null;
-      let lastKey = '', lastIdx = 0, lastBadge = -1;
+      let lastKey = '', lastIdx = 0, lastBadge = -1, lastScrollKey = '';
+      // Uudelleenpiirto samassa näkymässä (muokkaus, synkronointi) ei saa hypätä listan alkuun: vierityskohdat talteen elementin
+      // tyypin + luokan + järjestysnumeron mukaan ja takaisin piirron jälkeen; sivun oma vieritys samoin
+      function scrollSnap(root) {
+        const out = [], cnt = new Map();
+        for (const n of [root, ...root.querySelectorAll('*')]) { const k = n.tagName + '|' + n.className, i = cnt.get(k) || 0; cnt.set(k, i + 1); if (n.scrollTop > 0 || n.scrollLeft > 0) out.push([k, i, n.scrollTop, n.scrollLeft]); }
+        return { y: window.scrollY, out };
+      }
+      function scrollRestore(root, sn) {
+        if (sn.out.length) { const want = new Map(sn.out.map(([k, i, t, l]) => [k + '#' + i, [t, l]])), cnt = new Map();
+          for (const n of [root, ...root.querySelectorAll('*')]) { const k = n.tagName + '|' + n.className, i = cnt.get(k) || 0; cnt.set(k, i + 1); const w = want.get(k + '#' + i); if (w) { n.scrollTop = w[0]; n.scrollLeft = w[1]; } } }
+        if (root === $('main') && Math.abs(window.scrollY - sn.y) > 1) window.scrollTo(0, sn.y);
+      }
       // KA-3/KO-1: vierittyvä segmentti: valittu kohta näkyviin ja reunan häivytys, kun jatkoa on piilossa
       function segFit(s) {
         const fade = () => { s.classList.toggle('c-fade-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 2); s.classList.toggle('c-fade-l', s.scrollLeft > 2); };
@@ -3951,30 +3966,34 @@
           .filter((r) => !have.has(r.key));
         items.forEach((r) => { r.bill = matchBill(r); });
         const skippedIn = all.filter((r) => r.amount > 0).length, dup = all.filter((r) => r.amount < 0).length - items.length;
-        let payer = ppl.includes(state.me) ? state.me : ppl[0] || '';
+        let payer = ppl.includes(state.me) ? state.me : ppl[0] || '', fkey = '';
         const draw = () => {
           const sel = items.filter((r) => r.on), sum = sel.reduce((a, r) => a - r.amount, 0);
+          const box = $('xBody'), snap = box.firstChild ? scrollSnap($('xDlg')) : null, ae = document.activeElement;
+          if (ae && box.contains(ae) && ae.dataset.fk) fkey = ae.dataset.fk;
           fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? 'Tiliote omaan talouteen' : 'Tiliote yhteiseen talouteen'),
             el('p', { class: 'sub', style: 'margin:0' }, `${items.length} menoa${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${skippedIn} tuloa ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
             ppl.length ? el('div', { class: 'cs', role: 'group', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
             // YL-11: rivi = ruksi + nimi / päivä + summa / valinnat siruina omalla rivillään
-            el('div', { class: 'imp-list' }, items.length ? items.map((r) => { const c = catById(r.cat), name = r.payee || r.desc || 'Tuntematon';
+            el('div', { class: 'imp-list' }, items.length ? items.map((r, i) => { const c = catById(r.cat), name = r.payee || r.desc || 'Tuntematon';
               return el('div', { class: `imp-row${r.on ? '' : ' off'}` },
-                el('input', { type: 'checkbox', checked: r.on, 'aria-label': `Tuo ${name}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
+                el('input', { type: 'checkbox', checked: r.on, 'data-fk': `${i}:on`, 'aria-label': `Tuo ${name}`, onchange: (e) => { r.on = e.target.checked; draw(); } }),
                 el('b', { class: 'imp-name' }, name),
                 el('span', { class: 'imp-date' }, dmy(r.date)),
                 el('span', { class: 'imp-sum' }, fmtEur(-r.amount)),
                 el('div', { class: 'imp-chips', role: 'group', 'aria-label': `Valinnat: ${name}` },
-                  el('button', { type: 'button', class: 'cs-chip', 'aria-label': `Luokka: ${c.name}. Vaihda`, onclick: () => chooseCat(r, draw) }, catIco(c), c.name, el('span', { class: 'imp-caret', 'aria-hidden': 'true' }, '▾')),
-                  moneyScope() === 'perhe' ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!!r.shared), 'aria-label': `Jaettu kulu: ${name}`, onclick: () => { r.shared = !r.shared; draw(); } }, r.shared ? '✓ Jaettu' : 'Jaettu') : null,
+                  el('button', { type: 'button', class: 'cs-chip', 'data-fk': `${i}:cat`, 'aria-label': `Luokka: ${c.name}. Vaihda`, onclick: () => { fkey = `${i}:cat`; chooseCat(r, draw); } }, catIco(c), c.name, el('span', { class: 'imp-caret', 'aria-hidden': 'true' }, '▾')),
+                  moneyScope() === 'perhe' ? el('button', { type: 'button', class: 'cs-chip', 'data-fk': `${i}:jaettu`, 'aria-pressed': String(!!r.shared), 'aria-label': `Jaettu kulu: ${name}`, onclick: () => { r.shared = !r.shared; draw(); } }, r.shared ? '✓ Jaettu' : 'Jaettu') : null,
                   // YL-12: automaattisesti tunnistettu lasku näkyy kuittausmerkkinä; käsin kuitattu on peruttavissa
                   r.bill ? (r.billManual
                     ? el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': 'true', 'aria-label': `Peru laskun ${r.bill.name} kuittaus`, onclick: () => { r.bill = null; r.billManual = false; draw(); } }, `✓ Lasku: ${r.bill.name}`)
                     : el('span', { class: 'imp-billok' }, `✓ Kuittaa laskun ${r.bill.name}`))
-                    : el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!!r.newBill), onclick: () => billChoice(r, draw) }, r.newBill ? '✓ Toistuva lasku' : 'Tee toistuva lasku')));
+                    : el('button', { type: 'button', class: 'cs-chip', 'data-fk': `${i}:lasku`, 'aria-pressed': String(!!r.newBill), onclick: () => { fkey = `${i}:lasku`; billChoice(r, draw); } }, r.newBill ? '✓ Toistuva lasku' : 'Tee toistuva lasku')));
             }) : el('div', { class: 'empty' }, 'Kaikki tiedoston menot on jo tuotu.')),
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
               el('button', { type: 'button', class: 'btn primary', style: 'flex:1', disabled: !sel.length, onclick: () => doImport(sel, payer) }, `Tuo ${sel.length} · ${fmtEur(sum)}`)));
+          if (snap) scrollRestore($('xDlg'), snap);
+          const fn = fkey && box.querySelector(`[data-fk="${fkey}"]`); if (fn) fn.focus({ preventScroll: true });
         };
         draw(); openXForm();
       }
