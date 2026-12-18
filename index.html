@@ -1493,9 +1493,9 @@
       const icoT = (n, text, label) => el('span', { class: 'c-ico-t', ...(label ? { role: 'img', 'aria-label': label } : {}) }, ln(n), text ? ` ${text}` : null);
       // KA-21: kuvakkeen (🔔) erotin sidotaan edelliseen sanaan ja kuvakkeeseen, ettei "· 🔔" jää orvoksi omalle rivilleen
       const dotJoin = (parts) => parts.filter(Boolean).flatMap((p, i) => (!i ? [p] : p instanceof Element && p.classList.contains('c-ico-t') ? ['\u00a0', el('span', { class: 'c-ico-t' }, '·\u00a0', p)] : [' · ', p]));
-      const CAT_ICON = { asuminen: 'house', ruoka: 'cart', koira: 'paw', koti: 'basket', yhdessa: 'star', vapaa: 'star', muut: 'box', auto: 'car', puhelin: 'phone', vaatteet: 'shirt', harrastus: 'dumbbell' };
+      const CAT_ICON = { asuminen: 'house', ruoka: 'cart', koira: 'paw', koti: 'basket', yhdessa: 'star', vapaa: 'star', muut: 'box', auto: 'car', puhelin: 'phone', vaatteet: 'shirt', harrastus: 'dumbbell', ravintolat: 'fork', liikenne: 'car', terveys: 'pill', tilaukset: 'card' };
       // YL-15: budjettiluokan tallennettu emoji näytetään viivakuvakkeena (arvo pysyy emojina; FE0F poistetaan vertailusta)
-      const EMO_ICON = { '🛒': 'cart', '🏠': 'house', '🚗': 'car', '🐶': 'paw', '🎉': 'star', '📦': 'box', '💡': 'bulb', '📱': 'phone', '👕': 'shirt', '💊': 'pill', '🎁': 'gift', '✈': 'plane', '🍽': 'fork', '🏋': 'dumbbell', '🧺': 'basket' };
+      const EMO_ICON = { '🛒': 'cart', '🏠': 'house', '🚗': 'car', '🐶': 'paw', '🎉': 'star', '📦': 'box', '💡': 'bulb', '📱': 'phone', '👕': 'shirt', '💊': 'pill', '🎁': 'gift', '✈': 'plane', '🍽': 'fork', '🏋': 'dumbbell', '🧺': 'basket', '💳': 'card' };
       const emoIco = (e) => EMO_ICON[String(e || '').replace(/️/g, '')];
       const catIco = (c) => ln(emoIco(c.emoji) || CAT_ICON[c.id] || 'tag');
       const catLabel = (c) => [catIco(c), ' ', c.name];
@@ -3348,8 +3348,10 @@
       const MP = () => (moneyScope() === 'oma' ? state.spaces.oma : state.spaces.perhe);
       const mkCats = (l) => l.map(([id, name, emoji, eur]) => ({ id, name, emoji, limit: eur * 100 }));
       const OLD_DEFAULT = 'ruoka,asuminen,auto,koira,vapaa,muut|600,1000,250,120,300,200';
-      const DEFAULT_CATS = mkCats([['asuminen', 'Vuokra ja asuminen', '🏠', 1000], ['ruoka', 'Ruoka', '🛒', 600], ['koira', 'Lemmikki', '🐶', 120], ['koti', 'Kodin tarvikkeet', '🧺', 80], ['yhdessa', 'Yhteinen vapaa-aika', '🎉', 150], ['muut', 'Muut yhteiset', '📦', 100]]);
-      const OMA_CATS = mkCats([['auto', 'Auto', '🚗', 250], ['puhelin', 'Puhelin ja netti', '📱', 40], ['vaatteet', 'Vaatteet', '👕', 80], ['harrastus', 'Harrastukset', '🏋️', 100], ['vapaa', 'Vapaa-aika', '🎉', 150], ['muut', 'Muut', '📦', 100]]);
+      const DEFAULT_CATS = mkCats([['asuminen', 'Vuokra ja asuminen', '🏠', 1000], ['ruoka', 'Ruoka', '🛒', 600], ['ravintolat', 'Ravintolat ja noutoruoka', '🍽️', 0], ['koira', 'Lemmikki', '🐶', 120], ['koti', 'Kodin tarvikkeet', '🧺', 80], ['liikenne', 'Liikenne ja auto', '🚗', 0], ['terveys', 'Terveys ja apteekki', '💊', 0], ['tilaukset', 'Tilaukset ja suoratoisto', '💳', 0], ['yhdessa', 'Yhteinen vapaa-aika', '🎉', 150], ['muut', 'Muut yhteiset', '📦', 100]]);
+      const OMA_CATS = mkCats([['ruoka', 'Ruoka ja kauppa', '🛒', 0], ['ravintolat', 'Ravintolat ja kahvilat', '🍽️', 0], ['auto', 'Auto', '🚗', 250], ['liikenne', 'Matkat ja liikenne', '✈️', 0], ['puhelin', 'Puhelin ja netti', '📱', 40], ['terveys', 'Terveys ja apteekki', '💊', 0], ['vaatteet', 'Vaatteet', '👕', 80], ['harrastus', 'Harrastukset', '🏋️', 100], ['tilaukset', 'Tilaukset ja suoratoisto', '💳', 0], ['vapaa', 'Vapaa-aika', '🎉', 150], ['muut', 'Muut', '📦', 100]]);
+      // Luokat v2 (18.12.): olemassa oleviin listoihin lisätään kerran puuttuvat uudet luokat ilman budjettia (limit 0) ennen Muut-luokkaa
+      const CATS_V2 = ['ruoka', 'ravintolat', 'liikenne', 'terveys', 'tilaukset'];
       const CAT_EMOJI = ['🛒', '🏠', '🚗', '🐶', '🎉', '📦', '💡', '📱', '👕', '💊', '🎁', '✈️', '🍽️', '🏋️'];
       // TA-10: ei korostus- eikä punaisen sävyä, jotka sekoittuvat ylitysväriin
       const CAT_COLORS = ['var(--gold)', 'var(--t-blue)', 'var(--t-green)', '#7a4fd0', '#0f8f8f', '#a2762b'];
@@ -3362,7 +3364,13 @@
         if (Array.isArray(f.cats)) { const k = f.cats.find((c) => c.id === 'koira' && c.name === 'Koira'); if (k) { k.name = 'Lemmikki'; save(); } }
         // Vanha muokkaamaton oletus (yksi yhteinen talous) → uudet yhteiset luokat
         const sig = Array.isArray(f.cats) ? `${f.cats.map((c) => c.id).join(',')}|${f.cats.map((c) => c.limit / 100).join(',')}` : '';
-        if (!Array.isArray(f.cats) || (!oma && sig === OLD_DEFAULT)) { f.cats = (oma ? OMA_CATS : DEFAULT_CATS).map((c) => ({ ...c })); save(); }
+        if (!Array.isArray(f.cats) || (!oma && sig === OLD_DEFAULT)) { f.cats = (oma ? OMA_CATS : DEFAULT_CATS).map((c) => ({ ...c })); f.catsV = 2; save(); }
+        else if (f.catsV !== 2) {
+          const have = new Set(f.cats.map((c) => c.id)), src = oma ? OMA_CATS : DEFAULT_CATS;
+          const add = CATS_V2.filter((id) => !have.has(id)).map((id) => ({ ...src.find((c) => c.id === id), limit: 0 }));
+          if (add.length) { const mi = f.cats.findIndex((c) => c.id === 'muut'); f.cats.splice(mi < 0 ? f.cats.length : mi, 0, ...add); }
+          f.catsV = 2; save();
+        }
         return f;
       }
       const catById = (id) => finance().cats.find((c) => c.id === id) || { id, name: 'Luokittelematon', emoji: '📦', limit: 0 };
@@ -3531,6 +3539,10 @@
               el('button', { type: 'button', class: 'btn dup-add', onclick: () => openExpense(tab === 'kulut' && catKnown(fcat) ? { cat: fcat } : {}) }, '+ Kulu'), el('button', { type: 'button', class: 'btn dup-add', onclick: () => openBill(null) }, '+ Lasku'))),
           seg,
           tab === 'kulut' ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, ...withIco('file', 'Tuo tiliote (OP, CSV tai PDF)')) : null,
+          // Luokat v2: aiemmin tuodut Muut-kulut, joille löytyy nyt tarkempi luokka → yksi napautus siirtää ne (Kumoa-toast)
+          tab === 'kulut' ? (() => { const rc = recatList(); return rc.length ? el('button', { type: 'button', class: 'settle-ok recat-row', onclick: () => withUndo(`${rc.length} ${rc.length === 1 ? 'kulu siirrettiin' : 'kulua siirrettiin'} tarkempiin luokkiin`, () => {
+            rc.forEach(([e, c]) => { const cur = (MP().expenses || []).find((x) => x.id === e.id); if (cur) cur.cat = c; }); commit(); }) },
+            el('span', { 'aria-hidden': 'true' }, ln('tag')), `${rc.length} tuotua kulua sopii tarkempaan luokkaan`, el('span', { class: 'chev' }, 'Luokittele ›')) : null; })() : null,
           // TA-24: Yhteenveto työpöydällä: vasemmalla kulutuskortti ja tasaus, oikealla Budjetti luokittain
           tab === 'yhteenveto' ? ((side, budget) => (wide ? el('div', { class: 'grid2 money-cols' }, el('div', { class: 'money-col' }, side), budget) : [...side, budget]))([hero,
           tab === 'yhteenveto' ? bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, ln('scale')),
@@ -3550,12 +3562,13 @@
             el('div', { class: 'card-head' }, el('h2', {}, 'Budjetti luokittain'), el('button', { type: 'button', class: 'linkbtn', onclick: openCats }, 'Muokkaa')),
             f.cats.map((c, i) => {
               const sc = exps.filter((e) => e.cat === c.id).reduce((a, e) => a + e.amount, 0), over = c.limit && sc > c.limit;
+              if (!c.limit && !sc) return null;   // ilman budjettia ja kuluja: ei riviä (luokka näkyy valitsimissa ja Muokkaa-ikkunassa)
               const dv = pExps.length ? sc - pExps.filter((e) => e.cat === c.id).reduce((a, e) => a + (e.amount || 0), 0) : 0;   // TA-14: muutos edelliseen kuuhun
               // TA-20: napautus näyttää luokan kulut (Kulut-välilehti suodatettuna)
               return el('button', { type: 'button', class: 'mcat', title: `Näytä luokan ${c.name} kulut`, style: 'width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink)', onclick: () => toCat(c.id) },
                 el('span', { class: 'ic', 'aria-hidden': 'true' }, catIco(c)), el('b', {}, c.name,
                   Math.abs(dv) >= 100 ? el('span', { class: 'mdelta', title: `${fmtEur(Math.abs(dv))} ${dv > 0 ? 'enemmän' : 'vähemmän'} kuin edellisessä kuussa` }, `${dv > 0 ? '▲' : '▼'}${fmtEur(Math.abs(Math.round(dv / 100) * 100))}`) : null),
-                el('span', { class: `n${over ? ' over' : ''}` }, `${fmtEur(sc)} / ${fmtEur(c.limit)}`, el('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
+                el('span', { class: `n${over ? ' over' : ''}` }, c.limit ? `${fmtEur(sc)} / ${fmtEur(c.limit)}` : fmtEur(sc), el('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
                 el('span', { class: 'tr' }, el('i', { style: `width:${c.limit ? Math.min(100, (sc / c.limit) * 100) : 0}%;background:${over ? 'var(--danger)' : CAT_COLORS[i % CAT_COLORS.length]}` })));
             }),
             // TA-6: poistetun luokan kulut näkyvät omana rivinään, jotta luokkien summa täsmää yläkorttiin
@@ -3886,16 +3899,22 @@
         }).filter((x) => x.date && Number.isFinite(x.amount) && x.amount !== 0);
       }
       const payeeKey = (t) => String(t || '').toLowerCase().replace(/\b(oy|oyj|ab|ltd|tmi|ky|ry)\b/g, '').replace(/[^a-zåäö0-9]+/g, ' ').trim();
+      // Luokan arvaus saajan nimestä (payeeKey: pienet kirjaimet, välimerkit välilyönneiksi, oy/ab pois). Ensimmäinen osuma voittaa,
+      // joten tarkemmat (tilaukset, ravintolat) ennen yleisiä. Vaihtoehdot "a|b": ensimmäinen luokka, joka käyttäjällä on.
       const CAT_RULES = [
-        ['ruoka', /k-market|k-supermarket|k-citymarket|k market|prisma|s-market|sale\b|alepa|lidl|siwa|valintatalo|lähikauppa|foodie|kauppahalli|ruokakauppa|r-kioski/],
-        ['auto', /neste|st1|abc|shell|teboil|seo\b|katsastus|easypark|aimo|parkki|motonet|biltema|autohuolto|rengas/],
-        ['koira', /musti|mirri|zoo|eläin|evidensia|lemmikki|vet\b|eläinlääk/],
-        ['koti', /tokmanni|ikea|jysk|clas ohlson|bauhaus|k-rauta|kodin|motonet koti/],
-        ['puhelin', /elisa|dna|telia|moi mobiili/],
-        ['vaatteet', /zalando|h m\b|lindex|kappahl|stadium|intersport|dressmann|vero moda/],
-        ['harrastus', /kuntosali|gym|fitness|elixia|sats\b|xxl|urheilu/],
-        ['asuminen', /vuokra|vastike|taloyhtiö|isännöi|sähkö|helen|fortum|vattenfall|oomi|väre|elisa|dna|telia|vakuutus|lähitapiola|fennia|pohjola|turva|vesi|jätehuolto|lassila/],
-        ['vapaa|yhdessa', /finnkino|spotify|netflix|hbo|max\b|viaplay|disney|ravintola|bar\b|pub\b|steam|playstation|nintendo|lippu|ticket|kahvila|wolt|foodora|mcdonald|hesburger|burger king|kotipizza/],
+        ['tilaukset|vapaa|yhdessa', /spotify|netflix|hbo|\bmax\b|viaplay|disney|apple com|itunes|google (play|one|storage)|youtube|storytel|bookbeat|nextory|audible|ruutu|c more|playstation|xbox|nintendo|steam|patreon|openai|chatgpt|adobe|microsoft|dropbox|icloud|tidal|deezer/],
+        ['ravintolat|vapaa|yhdessa', /wolt|foodora|mcdonald|hesburger|burger king|kotipizza|subway|\brax\b|taco bell|pancho villa|amarillo|rosso|classic pizza|pizzeria|pizza|kebab|sushi|ravintola|restaurant|kahvila|\bcafe|caffe|coffee|espresso house|starbucks|robert s|picnic|fazer cafe|arnold|\bpub\b|\bbar\b|baari|bistro|grilli|\bgrill|sodexo|compass group|amica|unicafe|juvenes|noutoruoka|lounas|kahvi/],
+        ['ruoka', /k market|k supermarket|k citymarket|k extra|citymarket|supermarket|prisma|s market|\bsale\b|alepa|lidl|siwa|valintatalo|minimani|\bm market|lähikauppa|foodie|kauppahalli|ruokakauppa|r kioski|herkku|food market|\balko\b|tarmo|lähimarket|halal|market\b/],
+        ['liikenne|auto', /\bhsl\b|\bvr\b|föli|foli|nysse|waltti|matkahuolto|onnibus|\buber\b|\bbolt\b|taksi|taxi|kovanen|finnair|norwegian|ryanair|\bsas\b|airbnb|booking com|hotels com|hotelli|\bhotel|scandic|sokos hotel|viking line|tallink|eckerö|lentoasema|airport|kaupunkipyörä|\bvoi\b|\btier\b|\blime\b/],
+        ['auto|liikenne', /neste|\bst1\b|\babc\b|shell|teboil|\bseo\b|\bgulf\b|katsastus|easypark|parkman|aimo|europark|q park|parkki|pysäköinti|motonet|biltema|autohuolto|rengas|vianor|euromaster|autopesu|autokorjaamo|\bkaara/],
+        ['koira', /musti|mirri|\bzoo|eläin|evidensia|anicura|lemmikki|\bvet\b|faunatar/],
+        ['terveys', /apteekki|terveystalo|mehiläinen|pihlajalinna|\baava\b|\boral\b|hammas|lääkäri|terveys|optikko|instrumentarium|specsavers|silmäasema|fysio|hieroja|attendo|laboratorio|synlab|huslab/],
+        ['koti', /tokmanni|ikea|jysk|clas ohlson|bauhaus|k rauta|puuilo|halpa halli|rusta|sotka|\basko\b|masku|gigantti|verkkokauppa|\bpower\b|expert|hong kong|tiger|kodin|rautakauppa|kukkakauppa|plantagen|byggmax|\bstark\b|k bygg/],
+        ['puhelin|asuminen', /elisa|\bdna\b|telia|moi mobiili|netti|laajakaista/],
+        ['vaatteet', /zalando|\bh m\b|lindex|kappahl|stadium|intersport|dressmann|vero moda|jack jones|cubus|\bkicks|halonen|boozt|shein|seppälä|\bvila\b|name it|reima|nike|adidas|footway|ellos|stockmann|kenkä|kengät|scorett|budget sport/],
+        ['harrastus', /kuntosali|\bgym|fitness|elixia|\bsats\b|\bxxl\b|urheilu|liikunta|uimahalli|kuntokeskus|keilahalli|golf|tennis|padel|kiipeily|kansalaisopisto/],
+        ['asuminen', /vuokra|vastike|taloyhtiö|isännöi|sähkö|helen|fortum|vattenfall|oomi|väre|caruna|elenia|vakuutus|lähitapiola|fennia|pohjola vakuutus|turva|\bvesi|jätehuolto|lassila|remeo|kaukolämpö|lämpö/],
+        ['vapaa|yhdessa', /finnkino|lippu|ticket|tiketti|lippupiste|museo|teatteri|konsertti|kylpylä|huvipuisto|linnanmäki|särkänniemi|bowling|elokuva|kirjakauppa|akateeminen|adlibris/],
       ];
       function guessBillCat(n) {   // TA-15: tyhjä = ei arvausta
         const ids = new Set(finance().cats.map((c) => c.id)), k = payeeKey(n);
@@ -3909,6 +3928,9 @@
         for (const [alt, re] of CAT_RULES) { const id = alt.split('|').find((x) => ids.has(x)); if (id && re.test(k)) return id; }
         return ids.has('muut') ? 'muut' : f.cats[f.cats.length - 1].id;
       }
+      // tuodut kulut (imp) Muut-luokassa tai poistetussa luokassa, joille saajan nimestä löytyy nyt muu luokka
+      const recatList = () => { const ids = new Set(finance().cats.map((c) => c.id));
+        return (MP().expenses || []).filter((e) => e.imp && e.kind !== 'settle' && e.note && (e.cat === 'muut' || !ids.has(e.cat))).map((e) => [e, guessExpCat(e.note)]).filter(([e, c]) => c !== e.cat && c !== 'muut'); };
       const impKey = (r) => r.arch ? `a:${r.arch}` : `${r.date}|${r.amount}|${payeeKey(r.payee)}`;
       // Summa ±20 % ja eräpäivä ±10 päivää
       const billNear = (r, b) => { const days = b.due ? Math.abs(Math.round((parse(r.date) - parse(b.due)) / 864e5)) : 99; return Math.abs(-r.amount - b.amount) <= b.amount * 0.2 && days <= 10; };
