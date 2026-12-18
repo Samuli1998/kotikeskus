@@ -2857,7 +2857,7 @@
         const budTile = (label) => budUnset ? tile('bt-pink', label, 'wallet', [el('b', {}, 'Aseta budjetti'), lateEl()], go(() => { ui.view = 'money'; ui.money = 'yhteenveto'; ui.month = m; setTimeout(openCats, 0); }), ['Oletusluokat, ei vielä kuluja'])
           : tile('bt-pink', label, 'wallet', [el('span', { class: 'big' }, fmtEur(Math.abs(free))), el('small', { style: 'display:block' }, free < 0 ? 'yli budjetin' : pend ? 'vapaana' : 'jäljellä'), lateEl()], go(() => { ui.view = 'money'; ui.month = m; }), [`Käytetty ${fmtEur(spent)} / ${fmtEur(tot)}`, pend ? `Laskuja tulossa ${fmtEur(pend)}` : null].filter(Boolean));
         const upList = () => { const out = []; for (let i = 1; i <= 14 && out.length < 3; i++) for (const e of eventsOn(addDays(d, i))) { if (out.length < 3) out.push(`${fi(addDays(d, i))} ${e.title}`); } return out; };
-        const upTile = () => tile('bt-green', 'Seuraavat 2 viikkoa', 'cal', upcoming ? [el('span', { class: 'big' }, String(upcoming)), ' ', el('small', {}, 'tapahtumaa')] : el('b', {}, 'Vapaat 2 viikkoa'), go(() => { ui.view = 'calendar'; ui.cal = 'two'; }), upList());
+        const upTile = () => tile('bt-blue', 'Seuraavat 2 viikkoa', 'cal', upcoming ? [el('span', { class: 'big' }, String(upcoming)), ' ', el('small', {}, 'tapahtumaa')] : el('b', {}, 'Vapaat 2 viikkoa'), go(() => { ui.view = 'calendar'; ui.cal = 'two'; }), upList());
         // Valikoima: [id, nimi, rakentaja, kuvaus, kortti?]
         const cat = [['next', 'Seuraavaksi', () => box('bt-blue', go(() => { ui.view = 'calendar'; ui.cal = 'day'; ui.selected = nextDay; }),
           el('span', { class: 'bt-ic' }, ln(next ? 'cal' : 'moon')),
