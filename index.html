@@ -3530,7 +3530,7 @@
               // TA-24: työpöydällä (ei FABia) lisäysnapit otsikkorivillä joka välilehdellä; Kulut-välilehdellä + Kulu esivalitsee suodatetun luokan
               el('button', { type: 'button', class: 'btn dup-add', onclick: () => openExpense(tab === 'kulut' && catKnown(fcat) ? { cat: fcat } : {}) }, '+ Kulu'), el('button', { type: 'button', class: 'btn dup-add', onclick: () => openBill(null) }, '+ Lasku'))),
           seg,
-          tab === 'kulut' ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, ...withIco('file', 'Tuo tiliote (OP, CSV)')) : null,
+          tab === 'kulut' ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-bottom:10px', onclick: pickStatement }, ...withIco('file', 'Tuo tiliote (OP, CSV tai PDF)')) : null,
           // TA-24: Yhteenveto työpöydällä: vasemmalla kulutuskortti ja tasaus, oikealla Budjetti luokittain
           tab === 'yhteenveto' ? ((side, budget) => (wide ? el('div', { class: 'grid2 money-cols' }, el('div', { class: 'money-col' }, side), budget) : [...side, budget]))([hero,
           tab === 'yhteenveto' ? bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, ln('scale')),
@@ -3771,16 +3771,71 @@
       }
 
 
-      // ---------- Tiliotteen tuonti (OP:n CSV, toimii myös muiden pankkien samankaltaisilla tiedostoilla) ----------
+      // ---------- Tiliotteen tuonti (OP:n CSV tai PDF, toimii myös muiden pankkien samankaltaisilla tiedostoilla) ----------
       // Tiedosto luetaan vain selaimessa. Tallennetaan vain hyväksytyt menot: päivä, summa, luokka ja saajan nimi.
       function pickStatement() {
-        const inp = el('input', { type: 'file', accept: '.csv,text/csv,text/plain', style: 'display:none' });
+        const inp = el('input', { type: 'file', accept: '.csv,text/csv,text/plain,.pdf,application/pdf', style: 'display:none' });
         inp.addEventListener('change', async () => {
           const f = inp.files[0]; inp.remove(); if (!f) return;
-          try { const rows = parseStatement(await readText(f)); if (!rows.length) return toast('Tiedostosta ei löytynyt tapahtumia. Onko se pankin CSV-tiliote?', 'error'); openImport(rows); }
-          catch (e) { toast('Tiedostoa ei voitu lukea.', 'error'); }
+          const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+          try {
+            if (pdf) toast('Luetaan PDF-tiliotetta…');
+            const rows = pdf ? parsePdfStatement(await readPdfLines(f)) : parseStatement(await readText(f));
+            if (!rows.length) return toast(pdf ? 'PDF:stä ei löytynyt tapahtumarivejä (päivä + summa). Kokeile CSV-tiedostoa.' : 'Tiedostosta ei löytynyt tapahtumia. Onko se pankin CSV-tiliote?', 'error');
+            openImport(rows);
+          } catch (e) { toast(pdf ? 'PDF:ää ei voitu lukea. Tarkista verkkoyhteys (lukija ladataan ensimmäisellä kerralla) ja yritä uudelleen.' : 'Tiedostoa ei voitu lukea.', 'error'); }
         });
         document.body.append(inp); inp.click();
+      }
+      // PDF-tiliote: teksti pdf.js:llä (Apache-2.0, kansio pdfjs/; ladataan vasta, kun PDF valitaan). Tekstipalat kootaan riveiksi
+      // sijainnin mukaan (sama korkeus = sama rivi, vasemmalta oikealle). Tiedosto ei lähde selaimesta mihinkään.
+      async function readPdfLines(file) {
+        const pdfjs = await import('./pdfjs/pdf.min.mjs');
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', location.href).href;
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+        const lines = [];
+        for (let p = 1; p <= doc.numPages; p++) {
+          const tc = await (await doc.getPage(p)).getTextContent();
+          const items = tc.items.filter((it) => it.str && it.str.trim()).map((it) => ({ s: it.str.trim(), x: it.transform[4], y: it.transform[5] }))
+            .sort((a, b) => b.y - a.y || a.x - b.x);
+          let cur = null;
+          for (const it of items) { if (!cur || Math.abs(cur.y - it.y) > 3) lines.push(cur = { y: it.y, parts: [] }); cur.parts.push(it); }
+        }
+        doc.destroy();
+        return lines.map((l) => l.parts.sort((a, b) => a.x - b.x).map((x) => x.s).join(' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      }
+      // Tapahtumarivi = päivämäärä + summa samalla rivillä; saaja on niiden välinen teksti (tai seuraava rivi, jos rivillä on vain
+      // tapahtumalaji kuten "Tilisiirto"). Etumerkki: "-12,34", "12,34-" tai "−12,34" = meno; "+" = tulo. Saldo- ja otsikkorivit ohitetaan.
+      function parsePdfStatement(lines) {
+        const DATE = /(?:^|\s)(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=\s|$)/g;
+        const AMT = /(?:^|\s)([+\-−]?)\s?(\d{1,3}(?:[  .]\d{3})*,\d{2})(?:\s?(?:€|EUR))?([+\-−]?)(?=\s|$)/g;
+        const SKIP = /saldo|yhteensä|summa yht|tilinumero|\biban\b|\bbic\b|^sivu\b|tiliote|ajalta|aikaväli|kirjauspäivä|arvopäivä|tapahtumat ajalla/i;
+        const TYPES = /\b(korttiosto|korttimaksu|korttitapahtuma|tilisiirto|e-lasku|suoramaksu|suoraveloitus|viitesiirto|palvelumaksu|pano|otto|käteisnosto|verkkomaksu|verkko-ostos|mobilepay|pikasiirto|toistuva maksu|sepa-tilisiirto|osto|maksu)\b/gi;
+        const all = lines.join(' '), yHint = (all.match(/\b\d{1,2}\.\d{1,2}\.(20\d{2})\b/) || [])[1] || String(new Date().getFullYear());
+        const signs = /(?:^|\s)[+\-−]\s?\d{1,3}(?:[  .]\d{3})*,\d{2}|\d,\d{2}[+\-−](?=\s|$)/.test(all);
+        const out = []; let last = null, extra = 0;
+        for (const line of lines) {
+          const dates = [...line.matchAll(DATE)], amts = [...line.matchAll(AMT)];
+          if (SKIP.test(line)) { last = null; continue; }
+          if (!dates.length || !amts.length) {
+            // jatkorivi: saaja tai viesti edellisen tapahtuman alle (enintään kaksi riviä)
+            if (last && !dates.length && !amts.length && extra < 2) { const t = line.replace(/\b\d{6,}\b/g, '').trim(); if (t) { if (!last.payee) last.payee = t; else if (!last.msg) last.msg = t; } extra++; }
+            continue;
+          }
+          const a = amts.find((m) => m[1] || m[3]) || amts[0];
+          const neg = /[-−]/.test(a[1] + a[3]), pos = a[1] === '+' || a[3] === '+';
+          let cents = Math.round(Number(a[2].replace(/[  .]/g, '').replace(',', '.')) * 100);
+          cents = neg ? -cents : pos ? cents : signs ? cents : -cents;   // ilman etumerkkejä koko tiedostossa summat ovat menoja
+          const d = dates[0], yy = d[3] ? (d[3].length === 2 ? '20' + d[3] : d[3]) : yHint;
+          const date = `${yy}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+          const type = (line.match(TYPES) || [])[0] || '';
+          let rest = line; [...dates, ...amts].forEach((m) => { rest = rest.replace(m[0].trim(), ' '); });
+          rest = rest.replace(TYPES, ' ').replace(/\b\d{6,}\w*\b/g, ' ').replace(/(€|EUR)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,.;:/-]+|[\s,.;:/-]+$/g, '');
+          last = { date, amount: cents, payee: rest, desc: type, msg: '', arch: '' }; extra = 0;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number(d[2]) <= 12 && Number(d[1]) <= 31 && cents) out.push(last);
+        }
+        out.forEach((r) => { if (!r.payee) r.payee = r.desc || 'Tuntematon'; });
+        return out;
       }
       async function readText(file) {   // UTF-8, muuten Windows-1252 (vanhat OP-tiedostot)
         const buf = await file.arrayBuffer();
@@ -3827,8 +3882,8 @@
         ['koira', /musti|mirri|zoo|eläin|evidensia|lemmikki|vet\b|eläinlääk/],
         ['koti', /tokmanni|ikea|jysk|clas ohlson|bauhaus|k-rauta|kodin|motonet koti/],
         ['puhelin', /elisa|dna|telia|moi mobiili/],
-        ['vaatteet', /zalando|h m|lindex|kappahl|stadium|intersport|dressmann|vero moda/],
-        ['harrastus', /kuntosali|gym|fitness|elixia|sats|xxl|urheilu/],
+        ['vaatteet', /zalando|h m\b|lindex|kappahl|stadium|intersport|dressmann|vero moda/],
+        ['harrastus', /kuntosali|gym|fitness|elixia|sats\b|xxl|urheilu/],
         ['asuminen', /vuokra|vastike|taloyhtiö|isännöi|sähkö|helen|fortum|vattenfall|oomi|väre|elisa|dna|telia|vakuutus|lähitapiola|fennia|pohjola|turva|vesi|jätehuolto|lassila/],
         ['vapaa|yhdessa', /finnkino|spotify|netflix|hbo|max\b|viaplay|disney|ravintola|bar\b|pub\b|steam|playstation|nintendo|lippu|ticket|kahvila|wolt|foodora|mcdonald|hesburger|burger king|kotipizza/],
       ];
