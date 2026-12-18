@@ -854,6 +854,17 @@
       /* Värikuvakkeet (Higgsfield 17.12.): emojit korvataan samantyylisillä SVG-kuvilla; tummassa teemassa ohut kermareuna, ettei musta ääriviiva katoa */
       .tabbar svg.icon.c { filter: drop-shadow(0 0 .8px rgba(255, 243, 214, .9)); }
       .tabbar button[aria-current='true'] svg.icon.c { filter: none; }
+      /* AP-1: alapalkki ei katoa koskaan: puhelimella ja tabletilla ikkunat avautuvat palkin yläpuolelle (ei modaalisesti),
+         tausta himmenee palkkia lukuun ottamatta, ja palkista voi siirtyä muualle (avoimet ikkunat suljetaan) */
+      #sheetBg { position: fixed; inset: 0; background: #0006; z-index: 30; }
+      #sheetBg[hidden] { display: none; }
+      dialog.kk-sheet { position: fixed; z-index: 40; margin: auto; inset: 0 0 var(--tabh, 80px) 0; height: fit-content; max-height: calc(100dvh - var(--tabh, 80px) - 16px); }
+      dialog.kk-sheet.cook { margin: 0; inset: 0 0 var(--tabh, 80px) 0; width: 100vw; height: auto; max-height: none; }
+      html.sheet-open { overflow: hidden; }
+      html.sheet-open .fab { visibility: hidden; }
+      html.sheet-open .tabbar { z-index: 1000; }
+      html.sheet-open .toast { z-index: 1001; }
+      @media (max-width: 640px) { dialog.kk-sheet:not(.cook) { margin: 0; inset: auto 0 var(--tabh, 80px) 0; max-height: calc(100dvh - var(--tabh, 80px) - 12px); padding-bottom: 0; } }
       svg.emo { width: 1.25em; height: 1.25em; vertical-align: -.25em; flex: none; }
       @media (prefers-color-scheme: dark) { svg.ln, svg.emo, svg.logo { filter: drop-shadow(0 0 .7px rgba(255, 243, 214, .85)); } }
       /* YL-15: meta-rivien ja sirujen pienet viivakuvakkeet (ennen emojit) */
@@ -1147,6 +1158,7 @@
         <main id="main"></main>
       </div>
     </div>
+    <div id="sheetBg" hidden></div>
     <nav class="tabbar" id="tabbar" aria-label="Päänavigaatio"></nav>
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -5531,10 +5543,29 @@
       emoize(document.body);
       // Ikkunan avautuessa päivitä näkyvät osat (vaihtoehdot voivat muuttua ennen avaamista)
       const _showModal = HTMLDialogElement.prototype.showModal;
+      // AP-1: alapalkki pysyy aina näkyvissä ja käytettävissä. Kun alapalkki on käytössä (≤ 900 px), ikkuna avataan
+      // ei-modaalisena palkin yläpuolelle; oma tausta (#sheetBg) himmentää muun sivun, Esc ja taustan napautus toimivat kuten ennen.
+      let sheetZ = 40;
+      const sheetTop = () => [...document.querySelectorAll('dialog.kk-sheet[open]')].sort((a, b) => +b.style.zIndex - +a.style.zIndex)[0];
+      function sheetSync() {
+        const top = sheetTop(), bg = $('sheetBg');
+        document.documentElement.classList.toggle('sheet-open', !!top);
+        bg.hidden = !top; if (top) bg.style.zIndex = String(+top.style.zIndex - 1); else sheetZ = 40;
+      }
+      function sheetOpen(d) {
+        const tb = $('tabbar'), on = matchMedia('(max-width: 900px)').matches && tb && tb.offsetHeight > 0;
+        if (!on) { d.classList.remove('kk-sheet'); d.style.zIndex = ''; return false; }
+        document.documentElement.style.setProperty('--tabh', `${Math.max(0, Math.round(innerHeight - tb.getBoundingClientRect().top))}px`);
+        d.classList.add('kk-sheet'); d.style.zIndex = String((sheetZ += 2)); if (!d.open) d.show(); sheetSync(); return true;
+      }
+      $('sheetBg').addEventListener('click', () => { const t = sheetTop(); if (t && !t.dataset.form) t.close(); });
+      document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const t = sheetTop(); if (!t) return; e.preventDefault(); if (t.dispatchEvent(new Event('cancel', { cancelable: true }))) t.close(); });
+      // Alapalkista siirrytään aina: avoimet ikkunat suljetaan ennen siirtymää
+      $('tabbar').addEventListener('click', (e) => { if (e.target.closest('button')) document.querySelectorAll('dialog[open]').forEach((d) => d.close()); }, true);
       // MU-18: fokus aina ikkunaan itseensä (ei näppäimistöä esiin, eikä ensimmäinen nappi näytä valitulta)
       // YL-5: avaajan tunniste talteen; jos avaaja piirrettiin uusiksi, fokus palaa vastaavaan nappiin sulkiessa
-      HTMLDialogElement.prototype.showModal = function () { delete this.dataset.form; enhance(this); dlgName(this); this.querySelectorAll('[data-kk]').forEach((n) => n._kkSync && n._kkSync()); const fk = focusKey(); const r = _showModal.call(this); this._kkFk = fk; if (!this.hasAttribute('tabindex')) this.tabIndex = -1; const a = document.activeElement; if (a && a !== this && this.contains(a)) { a.blur(); this.focus({ preventScroll: true }); }
-        if (!this._kkFr) { this._kkFr = 1; this.addEventListener('close', () => { const k = this._kkFk; this._kkFk = null; setTimeout(() => focusRestore(k), 0); }); }
+      HTMLDialogElement.prototype.showModal = function () { delete this.dataset.form; enhance(this); dlgName(this); this.querySelectorAll('[data-kk]').forEach((n) => n._kkSync && n._kkSync()); const fk = focusKey(); const r = sheetOpen(this) ? undefined : _showModal.call(this); this._kkFk = fk; if (!this.hasAttribute('tabindex')) this.tabIndex = -1; const a = document.activeElement; if (a && a !== this && this.contains(a)) { a.blur(); this.focus({ preventScroll: true }); }
+        if (!this._kkFr) { this._kkFr = 1; this.addEventListener('close', () => { sheetSync(); const k = this._kkFk; this._kkFk = null; setTimeout(() => focusRestore(k), 0); }); }
         return r; };
       // Paneelin taustan napautus sulkee katseluikkunat
       // MU-26: lomakkeet (data-form) eivät sulkeudu taustasta, jottei kirjoitettu syöte katoa; ne suljetaan Peruuta-napista
