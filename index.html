@@ -2892,24 +2892,25 @@
           if (modOn('kodinhoito')) cat.push(['siivous', 'Kotityöt (laatta)', () => { const cs = choresNow(), cd = sp().choreDone || {}, n = cs.filter((c) => cd[choreKey(c)]).length; return tile('bt-red', 'Kotityöt', 'house', cs.length ? [el('span', { class: 'big' }, `${n}/${cs.length}`), ' ', el('small', {}, 'tehty')] : el('b', {}, 'Ei kotitöitä'), go(() => { ui.view = 'home'; ui.home = 'siivous'; }), cs.filter((c) => !cd[choreKey(c)]).map((c) => `○ ${c.title}`)); }, 'Jakson kotityöt']);
           if (modOn('koti')) cat.push(['hoito', 'Ylläpito', () => { const t = today(), due = (sp().care || []).filter((c) => c.group === 'home' && !c.done && c.due && c.due <= addDays(t, 7)); return tile('bt-pink', 'Ylläpito', 'house', due.length ? [el('span', { class: 'big' }, String(due.length)), ' ', el('small', {}, 'tällä viikolla')] : el('b', {}, 'Ei ylläpitoa viikkoon'), go(() => { ui.view = 'home'; ui.home = 'hoito'; }), due.map((c) => `${c.title} · ${fi(c.due)}`)); }, 'Kodin ylläpito viikon sisällä']);
           // Kortit
-          cat.push(['agenda', 'Päivämme', () => card(agendaCard()), 'Päivän tapahtumat', true],
-            ['rutiinit-k', 'Rutiinit tänään', rutCard, 'Kuitattava lista', true]);
-          if (modOn('kodinhoito')) cat.push(['siivous-r', 'Kotityöt (rivi)', () => card(choreStrip()), 'Rivi', true]);   // AS-5
+          // 18.12.: rutiinit ja kotityöt vain laattoina (omistajan toive: ei samaa asiaa kahdesti; Rutiinit tänään -kortti ja Kotityöt-rivi pois)
+          cat.push(['agenda', 'Päivämme', () => card(agendaCard()), 'Päivän tapahtumat', true]);
           if (modOn('lapset')) cat.push(['lapset-r', 'Lasten työt', () => card(kidsStrip(d)), 'Rivi', true]);
           cat.push(['mukaan', 'Muista ottaa mukaan', () => card(bringRow(d)), 'Rivi', true]);
           // OM-1: puhelimella oletuksena pieni Rutiinit-laatta (0/2) korttilistan sijaan, jotta Tänään mahtuu ruudulle
-          defHidden = ['laskut', 'tulevat', 'siivous', 'hoito', ...(innerWidth <= 900 ? ['rutiinit-k'] : modOn('koira') ? ['rutiinit'] : [])];
+          defHidden = ['laskut', 'tulevat', 'hoito'];
         } else {
           const todos = sp().todos.filter((t) => !t.done), todo = todos.length;
           cat.push(['tehtavat', 'Tehtävät (laatta)', () => tile('bt-yellow', 'Tehtävät', 'star', todo ? [el('span', { class: 'big' }, String(todo)), ' ', el('small', {}, 'avointa')] : el('b', {}, 'Kaikki tehty ✓'), go(() => { ui.view = 'todos'; }), todos.map((t) => `○ ${t.text}`)), 'Avoimet tehtävät'],
             ['rutiinit', 'Rutiinit (laatta)', () => rutTile('bt-red', () => { ui.view = 'routines'; }), 'Tehdyt / kaikki'],
             ['tulevat', 'Seuraavat 2 viikkoa', upTile, 'Tulevien tapahtumien määrä']);
           if (modOn('talous')) cat.push(['budjetti', 'Oma budjetti', () => budTile('Oma budjetti'), 'Jäljellä tässä kuussa']);
-          cat.push(['agenda', 'Päiväni', () => card(agendaCard()), 'Päivän tapahtumat', true],
-            ['rutiinit-k', 'Rutiinit tänään', rutCard, 'Kuitattava lista', true],
-            ['tehtavat-k', 'Tehtävät (kortti)', () => card(todoCard(true, rowsFor('tehtavat-k', innerWidth > 900 ? 5 : 2))), 'Lisää ja kuittaa suoraan', true]);
-          defHidden = ['rutiinit', 'tulevat'];   // Rutiinit tänään -kortti ja Seuraavaksi näyttävät saman; laatat lisättävissä
+          cat.push(['agenda', 'Päiväni', () => card(agendaCard()), 'Päivän tapahtumat', true]);
+          defHidden = ['tulevat'];   // 18.12.: rutiinit ja tehtävät laattoina (kortit pois, ei samaa asiaa kahdesti)
         }
+        { const L0 = layout[key]; if (L0 && Array.isArray(L0.hidden) && !L0.dedup) {
+          const pairs = [['rutiinit', 'rutiinit-k'], ['siivous', 'siivous-r'], ['tehtavat', 'tehtavat-k']];
+          L0.hidden = L0.hidden.filter((id) => !pairs.some(([t, c]) => t === id && !L0.hidden.includes(c)));
+          L0.dedup = 1; saveLayout(); } }
         const a = arrange(key, cat, defHidden), byId = Object.fromEntries(cat.map((x) => [x[0], x]));
         const L = a.L;
         // Koko: small | normal | wide (vanha wide-lista muunnetaan). Kortit: normal | wide. Väri ja kuvake laatoille.
