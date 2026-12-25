@@ -1236,6 +1236,8 @@
       @media (max-width: 900px) { .phead .btn.dup-add.primary { display: inline-grid; place-items: center; min-height: 44px; padding: 0 14px; } .phead h1 { min-width: 0; } .settle { margin-bottom: 4px; } }
       /* Kuukausi puhelimella */ @media (max-width: 900px) { .mgrid .mcell { min-height: 46px; padding: 5px 2px; justify-items: center; } .mcell .dn { padding: 0; } .mdots { display: flex; gap: 3px; align-items: center; justify-content: center; min-height: 10px; } .mdots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .mdots b { font-size: 11px; line-height: 1; } }
       @media (prefers-color-scheme: dark) { .dog { background: color-mix(in srgb, var(--t-green) 72%, var(--bg)); } .dt { background: #ffffff40; } .dog .card-head .btn { background: #f4f1ec; border-color: #f4f1ec; } }
+      html.sheet-open .tabbar button { opacity: .6; }
+      .spaces button[data-space='oma'][aria-pressed='true'] { background: color-mix(in srgb, var(--t-violet) 88%, #000); color: #fff; }
     </style>
   </head>
   <body>
@@ -1518,7 +1520,7 @@
           return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ...(m.ruoka ? [['meals', 'Ruoka']] : []), ...(m.talous ? [['money', 'Talous']] : []),
             ...(m.koti || m.koira || m.kodinhoito ? [['home', 'Koti']] : []), ...(m.lapset ? [['jobs', 'Lapset']] : [])];
         },
-        get oma() { return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ['routines', 'Rutiinit'], ['todos', 'Tehtävät'], ...(modOn('talous') ? [['money', 'Talous']] : []), ...(modOn('makrot') ? [['macros', 'Makrot']] : [])]; },
+        get oma() { return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ['todos', 'Tehtävät'], ...(modOn('talous') ? [['money', 'Talous']] : []), ['routines', 'Rutiinit'], ...(modOn('makrot') ? [['macros', 'Makrot']] : [])]; },
       };
       // Alapalkkiin mahtuu 5: jos osioita on enemmän, viimeisenä on "Lisää", joka avaa loput
       // Käyttäjän järjestys ja piilotukset (kk-layout). Piilotetut ja ylimääräiset menevät Lisää-valikkoon.
