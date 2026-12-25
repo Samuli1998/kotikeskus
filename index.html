@@ -685,6 +685,7 @@
       .tabbar button[aria-current='true'][data-sec='blue'] { background: var(--t-blue); color: #fff; }
       .tabbar button[aria-current='true'][data-sec='pink'] { background: var(--t-pink); color: #1d1b19; }
       .tabbar button[aria-current='true'][data-sec='green'] { background: var(--t-green); color: #1d1b19; }
+      .tabbar button[aria-current='true'][data-sec='red'] { background: var(--t-red); color: #1d1b19; }
       .tabbar button[aria-current='true'][data-sec='violet'] { background: var(--t-violet); color: #fff; }
       .tabbar button[aria-current='true'] .navdot { visibility: hidden; }
       .seg button[aria-pressed='true'] { background: var(--ink); color: var(--bg); box-shadow: none; }
@@ -1701,6 +1702,14 @@
         if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest' });
       }
       // KI-3: palvelimen (englanninkielinen) virhe suomeksi; raaka viesti konsoliin
+      // K-6: palvelimen hylkäys (PostgREST/SQL-virhekoodi tai 4xx) ei ole yhteysvika, eikä sitä kannata yrittää uudelleen 8 s välein
+      const permanentErr = (e) => !!e && !/failed to fetch|networkerror|network request|load failed|offline|fetch|timeout|abort/i.test(String(e.message || e))
+        && (!!e.code || (Number(e.status) >= 400 && Number(e.status) < 500));
+      let syncFailedAt = 0;
+      function syncFailed(e) {
+        cloud.online = true; writePending(); syncBadge('');
+        if (Date.now() - syncFailedAt > 30000) { syncFailedAt = Date.now(); toast('Tallennus epäonnistui: ' + fiError(e), 'error'); }
+      }
       function fiError(err) {
         const m = String((err && err.message) || err || '');
         console.warn('Palvelimen virhe:', m);
@@ -1867,7 +1876,6 @@
         }
         if (error) { const was = cloud.online; cloud.online = false; syncBadge('off'); if (force || (!cloud.loaded && was)) render(); return; }
         cloud.online = true; cloud.syncedAt = Date.now(); try { localStorage.setItem('kk-synced', String(cloud.syncedAt)); } catch {}
-        if (cloud.meFixed) { cloud.meFixed = false; save(); }
         const first = !cloud.loaded; cloud.loaded = true;   // ensimmäinen onnistunut lataus piirtää aina (virhekortti tai latausruutu pois)
         // Välimuistitila päättyy: lähettämättömät muutokset (myös tässä istunnossa ilman yhteyttä tehdyt) talteen ennen kuin
         // palvelimen tila korvaa välimuistin; replayPending() tekee ne uudelleen, kun rivitaulut on ladattu.
@@ -1875,7 +1883,9 @@
         if (wasBase) { pendingBoot = writePending(); bootApplied = false; G.base = F.base = false; G.snap = new Map(); F.snap = new Map(); }
         const changed = force || first || wasBase || data.perhe?.version !== cloud.ver.perhe || data.oma?.version !== cloud.ver.oma
           || JSON.stringify(data.members) !== JSON.stringify(cloud.members) || !!data.household !== !!cloud.household;
-        if (changed && !cloud.dirty) { applyLoad(data); if (!document.querySelector('dialog[open]')) render(); }
+        // K-1: toisen laitteen muutos ei saa piirtää kesken kirjoituksen → vain ensimmäinen lataus piirtää heti, muut liveRender():llä (alla)
+        if (changed && !cloud.dirty) { applyLoad(data); if (first) render(); }
+        if (cloud.meFixed) { cloud.meFixed = false; save(); }   // K-5: vasta palvelimen tilan soveltamisen jälkeen (save() tekee dirtyn)
         await loadGrocery();
         await loadFamily();
         replayPending();
@@ -1918,17 +1928,20 @@
         G.busy = true;
         const cur = state.spaces.perhe.grocery || [];
         const d0 = groceryDiff(), rows = d0.up.map(toRow), gone = d0.del;
-        let ok = true;
-        if (rows.length) {
-          const { data, error } = await sb.from('grocery_items').upsert(rows).select('id,text,qty,cat,src,done,done_by,rid,serv,bqty,bunit,rserv,need');
-          if (error) ok = false;
-          else data.forEach((r) => { G.snap.set(r.id, rowKey(r)); const x = cur.find((y) => y.id === r.id); if (x) x.doneBy = r.done_by; });
-        }
-        if (gone.length) {
-          const { error } = await sb.from('grocery_items').delete().in('id', gone);
-          if (error) ok = false; else gone.forEach((id) => G.snap.delete(id));
-        }
+        let ok = true, err = null;
+        try {   // K-7: lippu nollataan myös poikkeuksessa
+          if (rows.length) {
+            const { data, error } = await sb.from('grocery_items').upsert(rows).select('id,text,qty,cat,src,done,done_by,rid,serv,bqty,bunit,rserv,need');
+            if (error) { ok = false; err = error; }
+            else (data || []).forEach((r) => { G.snap.set(r.id, rowKey(r)); const x = cur.find((y) => y.id === r.id); if (x) x.doneBy = r.done_by; });
+          }
+          if (gone.length) {
+            const { error } = await sb.from('grocery_items').delete().in('id', gone);
+            if (error) { ok = false; err = err || error; } else gone.forEach((id) => G.snap.delete(id));
+          }
+        } catch (e) { ok = false; err = e; }
         G.busy = false;
+        if (!ok && permanentErr(err)) { syncFailed(err); return; }   // K-6: palvelimen hylkäys ei ole yhteysvika
         if (!ok) { cloud.online = false; writePending(); syncBadge('off'); setTimeout(syncGrocery, 8000); return; }
         cloud.online = true; writePending(); cacheSoon();
         if (G.again) { G.again = false; syncGrocery(); }
@@ -1956,7 +1969,8 @@
       }
       // Ei piirretä kesken kirjoituksen tai avoimen ikkunan: piirto odottaa, kunnes käyttäjä on valmis
       function liveRender() {
-        if (ui.edit || document.querySelector('dialog[open]') || (document.activeElement && document.activeElement.matches('input[type=text],textarea'))) { G.pendingRender = true; return; }   // MU-21: ei kesken muokkaustilan
+        // K-2/K-25: kaikki kirjoitettavat kentät ja valinnat (ei vain type=text), jotta fokuksen siirto kentästä toiseen ei tyhjennä rivilomaketta
+        if (ui.edit || document.querySelector('dialog[open]') || (document.activeElement && document.activeElement.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea'))) { G.pendingRender = true; return; }   // MU-21: ei kesken muokkaustilan
         G.pendingRender = false; render();
       }
       document.addEventListener('focusout', () => { if (G.pendingRender) setTimeout(liveRender, 50); });
@@ -2033,18 +2047,21 @@
         if (F.busy) { F.again = true; return; }
         F.busy = true;
         const { up, del } = familyDiff();
-        let ok = true;
-        if (up.length) {
-          const { error } = await sb.from('family_items').upsert(up, { onConflict: 'household_id,coll,id' });
-          if (error) ok = false; else up.forEach((r) => F.snap.set(fkey(r.coll, r.id), JSON.stringify(r.data)));
-        }
-        for (const c of FCOLLS) {
-          const ids = del.filter((k) => k.startsWith(c + '\u0001')).map((k) => k.slice(c.length + 1));
-          if (!ids.length) continue;
-          const { error } = await sb.from('family_items').delete().eq('coll', c).in('id', ids);
-          if (error) ok = false; else ids.forEach((id) => F.snap.delete(fkey(c, id)));
-        }
+        let ok = true, err = null;
+        try {   // K-7: lippu nollataan myös poikkeuksessa
+          if (up.length) {
+            const { error } = await sb.from('family_items').upsert(up, { onConflict: 'household_id,coll,id' });
+            if (error) { ok = false; err = error; } else up.forEach((r) => F.snap.set(fkey(r.coll, r.id), JSON.stringify(r.data)));
+          }
+          for (const c of FCOLLS) {
+            const ids = del.filter((k) => k.startsWith(c + '\u0001')).map((k) => k.slice(c.length + 1));
+            if (!ids.length) continue;
+            const { error } = await sb.from('family_items').delete().eq('coll', c).in('id', ids);
+            if (error) { ok = false; err = err || error; } else ids.forEach((id) => F.snap.delete(fkey(c, id)));
+          }
+        } catch (e) { ok = false; err = e; }
         F.busy = false;
+        if (!ok && permanentErr(err)) { syncFailed(err); return; }   // K-6
         if (!ok) { cloud.online = false; writePending(); syncBadge('off'); setTimeout(syncFamily, 8000); return; }
         cloud.online = true; writePending(); cacheSoon();
         if (F.again) { F.again = false; syncFamily(); }
@@ -2184,20 +2201,22 @@
       async function flush() {
         if (cloud.saving) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 300); return; }
         cloud.saving = true;
-        let conflict = false, failed = false, sent = false;
+        let conflict = false, failed = false, sent = false, ferr = null;
         const lost = [];
-        for (const k of ['perhe', 'oma']) {
+        try { for (const k of ['perhe', 'oma']) {
           if (k === 'perhe' && (!cloud.household || G.base || F.base)) continue;   // välimuistitilassa perheen dokumentti odottaa tauluja
           const json = JSON.stringify(docOf(k));
           if (json === cloud.saved[k]) continue;
           const base = cloud.saved[k] ? JSON.parse(cloud.saved[k]) : null;   // YL-4: perusta, jotta luetellaan vain omat muutokset
           const { data, error } = await sb.rpc('kk_save', { p_kind: k, p_data: JSON.parse(json), p_version: cloud.ver[k] });
-          if (error) { failed = true; break; }
+          if (error) { failed = true; ferr = error; break; }
           sent = true;
           if (data.ok) { cloud.ver[k] = data.version; cloud.saved[k] = json; }
           else { conflict = true; const mineCh = base ? docDiff(k, base, JSON.parse(json)) : null; lost.push(...docDiff(k, JSON.parse(json), data.data).filter((n) => !mineCh || mineCh.includes(n))); cloud.ver[k] = data.version; applyDoc(k, data.data); cloud.saved[k] = JSON.stringify(docOf(k)); }
         }
+        } catch (e) { failed = true; ferr = e; }   // K-7: cloud.saving ei saa jäädä päälle
         cloud.saving = false;
+        if (failed && permanentErr(ferr)) { syncFailed(ferr); return; }   // K-6: esim. liian iso dokumentti tai käyttöoikeus → kerrotaan, ei ikuista uudelleenyritystä
         if (failed) { cloud.online = false; writePending(); syncBadge('off'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 8000); return; }
         if (sent) cloud.online = true;   // ilman lähetystä ei tiedetä yhteydestä mitään (rivien lähetys voi olla kesken)
         cloud.dirty = false;
@@ -2418,18 +2437,20 @@
           return wk % n === 0 && days.includes(wdIdx(day));
         }
         const a = parse(anchor), b = parse(day), months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
-        if (r.unit === 'month') return months % n === 0 && (r.last ? day === lastDayOf(day) : day.slice(8) === anchor.slice(8));
-        return months % (12 * n) === 0 && day.slice(5) === anchor.slice(5);
+        // K-4: 29.–31. päivän toisto osuu lyhyessä kuussa kuun viimeiseen päivään (sama leikkaus kuin addMonths), myös 29.2. vuositoistossa
+        if (r.unit === 'month') return months % n === 0 && (r.last ? day === lastDayOf(day) : day === addMonths(anchor, months));
+        return months % (12 * n) === 0 && day === addMonths(anchor, months);
       }
-      // Seuraava eräpäivä kuittauksen jälkeen
-      function nextDue(from, r) {
+      // Seuraava eräpäivä kuittauksen jälkeen. dayAnchor (T-3): alkuperäinen kuukaudenpäivä, jottei 31. → 28. jää pysyvästi
+      function nextDue(from, r, dayAnchor) {
         if (!r) return from;
         const n = Math.max(1, Number(r.n) || 1);
         if (r.unit === 'day') return addDays(from, n);
         if (r.unit === 'week') return addDays(from, 7 * n);
-        const d = addMonths(from, r.unit === 'year' ? 12 * n : n);
+        const d = addMonths(from, r.unit === 'year' ? 12 * n : n, dayAnchor);
         return r.unit === 'month' && r.last ? lastDayOf(d) : d;
       }
+      const dueDayOf = (b) => (b.dueDay ||= Number(String(b.due || '').slice(8)) || undefined);   // T-3: laskun ankkuripäivä talteen ensimmäisellä kuittauksella
       // Toistovalitsin: pikanapit + "Muu…" avaa vapaan muokkauksen (N + yksikkö, viikonpäivät, kuun viimeinen)
       function repField(initial, opts = {}) {
         let r = initial ? { ...initial } : null, until = (r && r.until) || '';   // MU-5: opts.until → "Toisto päättyy"
@@ -2491,9 +2512,10 @@
         if (ui.space === 'oma' && state.merge) l = l.concat(on('perhe').filter((r) => !r.who || r.who === state.me).map((r) => ({ ...r, _space: 'perhe' })));
         return l.sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
       };
-      const rDoneList = (r, day) => (state.spaces[r._space || ui.space].routineDone[day] ||= []);
+      // K-3: lukeminen ei luo tyhjiä taulukoita dokumenttiin (muuten "1 muutos odottaa" ilman tekoa); kuittaus luo listan
+      const rDoneList = (r, day, make) => { const o = state.spaces[r._space || ui.space].routineDone; return make ? (o[day] ||= []) : (o[day] || []); };
       const rIsDone = (r, day) => rDoneList(r, day).includes(r.id);
-      const jobDone = (day) => (state.spaces.perhe.jobDone[day] ||= []);
+      const jobDone = (day, make) => (make ? (state.spaces.perhe.jobDone[day] ||= []) : (state.spaces.perhe.jobDone[day] || []));
       function pruneDone() { // pidä vain 30 päivän kuittaukset
         const lim = addDays(today(), -30);
         for (const k of ['perhe', 'oma']) for (const f of ['routineDone', 'jobDone'])
@@ -2728,7 +2750,7 @@
       const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch {} if (cloud.user) save(); };
       // Tallennettu järjestys ensin, uudet kohteet perään; piilotetut erikseen. avail = [[id, nimi, …]]
       function arrange(key, avail, defHidden = []) {
-        const L = (layout[key] ||= {}), ids = avail.map((x) => x[0]);
+        const L = layout[key] || {}, ids = avail.map((x) => x[0]);   // K-3: pelkkä piirto ei luo tyhjää asettelua (dokumentti muuttuisi lukiessa)
         const order = (L.order || []).filter((id) => ids.includes(id)), hidden = new Set((L.hidden || defHidden).filter((id) => ids.includes(id)));
         const all = [...order, ...ids.filter((id) => !order.includes(id))];
         return { all, shown: all.filter((id) => !hidden.has(id)), hidden: all.filter((id) => hidden.has(id)), L, key };
@@ -2737,7 +2759,7 @@
       const LAST_TILE = 'Vähintään yksi laatta pitää jäädä näkyviin.';
       function hideTile(a, key, id, name) {
         if (!a.shown.some((x) => x !== id)) return toast(LAST_TILE);
-        layoutUndo(`Piilotettu: ${name}`, key, () => { const L = (layout[key] ||= {}); L.order = a.all; L.hidden = [...a.hidden, id]; saveLayout(); render(); });
+        layoutUndo(`Piilotettu: ${name}`, key, () => { const L = (layout[key] ||= {}); L.order = a.all; L.hidden = [...new Set([...(L.hidden || a.hidden), id])]; saveLayout(); render(); });   // K-21: tuore piilotuslista, ei avaushetken
       }
       // Vedä ja pudota osoitintapahtumilla. Toimii ruudukossa ja listassa, sormella ja hiirellä:
       // vieritys lukitaan raahauksen ajaksi, muut väistävät kun sormi ylittää 40 % kohteesta, sivu vierii reunoilla.
@@ -2872,7 +2894,7 @@
       const tileKind = (x) => `${x[4] ? 'Kortti' : 'Laatta'} · ${x[3] === 'Rivi' ? 'yksi rivi' : x[3] ? x[3][0].toLowerCase() + x[3].slice(1) : ''}`;
       function openAddTile(a, byId) {
         if (!a.hidden.length) return toast('Kaikki laatat ovat jo näkyvissä.');
-        fill($('xBody'), el('h2', {}, 'Lisää laatta'), el('div', { style: 'display:grid;gap:8px' }, a.hidden.map((id) => el('button', { type: 'button', class: 'mealbtn', onclick: () => { a.L.order = [...a.shown, id, ...a.hidden.filter((x) => x !== id)]; a.L.hidden = a.hidden.filter((x) => x !== id); saveLayout(); $('xDlg').close(); render(); } }, byId[id][1], el('small', {}, tileKind(byId[id]))))),
+        fill($('xBody'), el('h2', {}, 'Lisää laatta'), el('div', { style: 'display:grid;gap:8px' }, a.hidden.map((id) => el('button', { type: 'button', class: 'mealbtn', onclick: () => { layout[a.key] = a.L; a.L.order = [...a.shown, id, ...a.hidden.filter((x) => x !== id)]; a.L.hidden = a.hidden.filter((x) => x !== id); saveLayout(); $('xDlg').close(); render(); } }, byId[id][1], el('small', {}, tileKind(byId[id]))))),
           el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Sulje')));
         $('xDlg').showModal();
       }
@@ -2910,11 +2932,14 @@
         const card = (node) => el('div', { class: 'bt-card' }, node);
         const rs = routinesOn(d), rd = rs.filter((x) => rIsDone(x, d)).length;
         const rutTile = (cls, dest) => tile(cls, 'Rutiinit', 'repeat', rs.length ? [el('span', { class: 'big' }, `${rd}/${rs.length}`), ' ', el('small', {}, rd === rs.length ? 'kaikki tehty' : 'tehty')] : el('b', {}, 'Ei rutiineja tänään'), go(dest), rs.filter((x) => !rIsDone(x, d)).map((x) => `○ ${x.title}${x.time ? ' ' + x.time : ''}`));
-        const keep = MS; MS = space; const m = curMonth(), tot = budgetTotal(), spent = monthSpent(m), left = tot - spent, pend = billsPending(m), free = left - pend;
-        // TÄ-7: erääntyneet laskut; KI-9: oletusbudjetti, jota ei ole muokattu eikä kuluja kirjattu → "Aseta budjetti"
-        const late = (MP().bills || []).filter((b) => b.due && b.due < today()).sort((x, y) => x.due.localeCompare(y.due));
-        const csig = (l) => l.map((c) => `${c.id}:${c.name}:${c.limit}`).join(',');
-        const budUnset = !(MP().expenses || []).length && csig(finance().cats) === csig(space === 'oma' ? OMA_CATS : DEFAULT_CATS); MS = keep;
+        const keep = MS; MS = space; let m, tot, spent, left, pend, free, late, budUnset;
+        try {   // K-22: MS palautuu myös poikkeuksessa
+          m = curMonth(); tot = budgetTotal(); spent = monthSpent(m); left = tot - spent; pend = billsPending(m); free = left - pend;
+          // TÄ-7: erääntyneet laskut; KI-9: oletusbudjetti, jota ei ole muokattu eikä kuluja kirjattu → "Aseta budjetti"
+          late = (MP().bills || []).filter((b) => b.due && b.due < today()).sort((x, y) => x.due.localeCompare(y.due));
+          const csig = (l) => l.map((c) => `${c.id}:${c.name}:${c.limit}`).join(',');
+          budUnset = !(MP().expenses || []).length && csig(finance().cats) === csig(space === 'oma' ? OMA_CATS : DEFAULT_CATS);
+        } finally { MS = keep; }
         const lateTxt = late.length ? `${late.length} ${late.length === 1 ? 'lasku' : 'laskua'} erääntynyt · ${late.length === 1 ? late[0].name + ' ' : ''}${fmtEur(late.reduce((a, b) => a + (b.amount || 0), 0))}` : '';
         const lateEl = () => (lateTxt ? el('small', { class: 'bt-alert' }, lateTxt) : null);
         // TA-7: maksamattomat laskut vähennetään → "vapaana"
@@ -2946,7 +2971,7 @@
             const fd = pt.food, fleft = fd && fd.bought && fd.lasts ? Number(fd.lasts) - Math.round((parse(d) - parse(fd.bought)) / 864e5) : null;
             const food = () => fleft == null || fleft > 7 ? null : fleft <= 0 ? el('small', { class: 'bt-alert' }, 'Ruoka lopussa') : el('small', { class: 'bt-warn' }, `Ruoka ~${fleft} pv`);
             const unnamed = !pt.name || PET_KINDS.some(([, n]) => n === pt.name);
-            cat.push([i === 0 ? 'lemmikki' : 'lemmikki:' + pt.id, pt.name, () => unnamed && !tasks.length ? tile(i % 2 ? 'bt-yellow' : 'bt-green', 'Lemmikki', 'paw', [el('b', {}, 'Nimeä Kodista'), food()], go(() => { ui.view = 'home'; ui.home = petTab(pt); setTimeout(() => openDog(pets().find((x) => x.id === pt.id) || pt), 0); }))
+            cat.push([i === 0 ? 'lemmikki' : 'lemmikki:' + pt.id, pt.name || 'Lemmikki', () => unnamed && !tasks.length ? tile(i % 2 ? 'bt-yellow' : 'bt-green', 'Lemmikki', 'paw', [el('b', {}, 'Nimeä Kodista'), food()], go(() => { ui.view = 'home'; ui.home = petTab(pt); setTimeout(() => openDog(pets().find((x) => x.id === pt.id) || pt), 0); }))
               : tile(i % 2 ? 'bt-yellow' : 'bt-green', pt.name, 'paw', [...(tasks.length ? [el('span', { class: 'big' }, `${doneN}/${tasks.length}`), ' ',
               el('small', {}, nextTask ? `${nextTask.title.toLowerCase()}${nextTask.time ? ' ' + nextTask.time : ''}` : 'kaikki tehty')] : [el('b', {}, 'Aloita Kodista')]), food()], go(() => { ui.view = 'home'; ui.home = petTab(pt); }), tasks.map((t) => `${dd[petDoneKey(pt, d, t)] ? '✓' : '○'} ${t.title}${t.time ? ' ' + t.time : ''}`)), 'Päivän kuittaukset']); });
           cat.push(['rutiinit', 'Rutiinit (laatta)', () => rutTile('bt-green', () => { if (modOn('koti')) { ui.view = 'home'; ui.home = 'rutiinit'; } else ui.view = 'routines'; }), 'Tehdyt / kaikki']);
@@ -2976,10 +3001,12 @@
           L0.hidden = L0.hidden.filter((id) => !pairs.some(([t, c]) => t === id && !L0.hidden.includes(c)));
           L0.dedup = 1; saveLayout(); } }
         const a = arrange(key, cat, defHidden), byId = Object.fromEntries(cat.map((x) => [x[0], x]));
-        const L = a.L;
+        const L = a.L;   // K-3: a.L voi olla irrallinen {}; kirjoittajat kiinnittävät sen layout[key]:hin
         // Koko: small | normal | wide (vanha wide-lista muunnetaan). Kortit: normal | wide. Väri ja kuvake laatoille.
         const sizes = L.size || Object.fromEntries((L.wide || ['next']).map((x) => [x, 'wide']));
         const sizeOf = (id) => sizes[id] || (id === 'next' && !L.size ? 'wide' : 'normal');
+        // VÄ-1: osio jokaiselle laatalle (väri + ryhmä etusivulla). Oletusväri tulee osiosta; oma väri (L.color) voittaa.
+        const secOf = (id) => SEC_OF[id] || (space === 'oma' && id.startsWith('rutiinit') ? 'rutiini' : 'koti');
         const items = a.shown.map((id) => {
           const def = byId[id], isCard = !!def[4];
           curId = id;
@@ -2987,7 +3014,7 @@
           const sz = isCard ? (sizeOf(id) === 'wide' ? 'wide' : 'normal') : sizeOf(id);
           t.classList.toggle('bt-wide', sz === 'wide'); t.classList.toggle('bt-small', sz === 'small');
           // MU-16: oletusväri ja -kuvake talteen ennen omia valintoja (muokkausikkuna merkitsee ne valituiksi)
-          const defs = isCard ? {} : { color: (t.className.match(/\bbt-(blue|yellow|red|pink|green|violet)\b/) || [])[1], icon: ((t.querySelector('.bt-top > svg.ln use, .bt-ic > svg.ln use') || { getAttribute: () => '' }).getAttribute('href') || '').replace('#i-', '') };
+          const defs = isCard ? {} : { color: (SECS[secOf(id)] || [])[0] || (t.className.match(/\bbt-(blue|yellow|red|pink|green|violet)\b/) || [])[1], icon: ((t.querySelector('.bt-top > svg.ln use, .bt-ic > svg.ln use') || { getAttribute: () => '' }).getAttribute('href') || '').replace('#i-', '') };
           if (isCard && t.firstChild && t.firstChild.classList.contains('empty-day')) t.classList.add('empty-day');
           if (!isCard) {
             const color = (L.color || {})[id]; if (color) { t.className = t.className.replace(/\bbt-(blue|yellow|red|pink|green|violet)\b/g, '').trim() + ` bt-${color}`; }
@@ -2999,9 +3026,7 @@
             el('span', { class: 'bt-edit bt-edit-r' }, el('button', { type: 'button', 'aria-label': `Muokkaa laattaa: ${def[1]}`, onclick: () => openTileEdit(a, id, def[1], isCard, defs) }, '✎')));
           return t;
         });
-        // VÄ-1: osio jokaiselle laatalle (väri + ryhmä etusivulla). Oletusväri tulee osiosta; oma väri (L.color) voittaa.
-        const secOf = (id) => SEC_OF[id] || (space === 'oma' && id.startsWith('rutiinit') ? 'rutiini' : 'koti');
-        items.forEach((t) => { const id = t.dataset.id; if (!id || t.classList.contains('bt-card') || (L.color || {})[id]) return; t.className = t.className.replace(/bt-(blue|yellow|red|pink|green|violet)/g, '').trim() + ` bt-${SECS[secOf(id)][0]}`; });
+        items.forEach((t) => { const id = t.dataset.id; if (!id || t.classList.contains('bt-card') || (L.color || {})[id]) return; t.className = t.className.replace(/\bbt-(blue|yellow|red|pink|green|violet)\b/g, '').trim() + ` bt-${SECS[secOf(id)][0]}`; });
         const grouped = items.length > 0 && layout.groups !== false;   // B1: myös muokkaustilassa osiolaatikot säilyvät;   // Asetukset → Etusivu osioittain
         // OM-1: puhelimella (ja osioryhmän sisällä) peräkkäiset rivikortit pareittain ja rivin yksin jäävä laatta leveäksi, ellei kokoa ole itse valittu
         const fit = (items, narrow) => { if (narrow) {
@@ -3068,12 +3093,12 @@
           // Raahaus osion sisällä; järjestys = osiot peräkkäin näkyvässä järjestyksessä
           groups.forEach((g, gi) => dragSort(secs[gi].querySelector('.bento'), '.bt, .bt-card', null, (ids) => {
             const all = groups.flatMap((x, xi) => (xi === gi ? ids : x.items.map((t) => t.dataset.id)));
-            L.order = [...all, ...a.hidden]; L.hidden = a.hidden; saveLayout(); render(); }));
+            layout[key] = L; L.order = [...all, ...a.hidden]; L.hidden = a.hidden; saveLayout(); render(); }));
           return el('div', {}, editBar(), wrap);
         }
         const grid = el('div', { class: `bento${editing ? ' editing' : ''}` }, items);
         if (!editing) { longPress(grid, '.bt, .bt-card', () => { ui.edit = true; render(); }); return grid; }
-        dragSort(grid, '.bt, .bt-card', null, (ids) => { L.order = [...ids, ...a.hidden]; L.hidden = a.hidden; saveLayout(); render(); });
+        dragSort(grid, '.bt, .bt-card', null, (ids) => { layout[key] = L; L.order = [...ids, ...a.hidden]; L.hidden = a.hidden; saveLayout(); render(); });
         return el('div', {}, editBar(), grid);
         function editBar() {
         const openList = () => openSortSheet('Etusivun laatat', key, cat, { sizes, cardIds: cat.filter((x) => x[4]).map((x) => x[0]), hint: 'Vedä ☰-kahvasta tai käytä nuolia. P/N/L = pieni, normaali, leveä. Kytkin pois piilottaa.', minMsg: LAST_TILE });
@@ -3119,7 +3144,7 @@
           el('div', { class: 'card-head' }, el('h2', {}, 'Rutiinit tänään'), all.length ? el('span', { class: 'kicker' }, `${all.filter(isD).length}/${all.length}`) : null),
           // KO-12: perheen rutiini Oma-puolella merkinnällä "Perhe", kuittaus perheen listaan
           list.length ? list.map((r) => checkRow(isD(r), r.title, [r.time, r._space !== ui.space ? 'Perhe' : r.who].filter(Boolean).join(' · '), () => {
-            const done = rDoneList(r, d), i = done.indexOf(r.id); i >= 0 ? done.splice(i, 1) : done.push(r.id); commit();
+            const done = rDoneList(r, d, true), i = done.indexOf(r.id); i >= 0 ? done.splice(i, 1) : done.push(r.id); commit();
           })) : el('div', { class: 'empty' }, 'Ei rutiineja tälle päivälle. ', el('button', { type: 'button', class: 'linkbtn rt-add', onclick: () => openRoutineForm() }, '+ Lisää rutiini')),
           max && all.length > max ? el('button', { type: 'button', class: 'linkbtn', style: 'margin-top:4px', onclick: () => { const inHome = ui.space === 'perhe' && modOn('koti'); ui.view = inHome ? 'home' : 'routines'; if (inHome) ui.home = 'rutiinit'; render(); } }, `Kaikki (${all.length})`) : null);
       }
@@ -3297,9 +3322,11 @@
           commit();
           return true;   // sulkeminen vain onnistuneen tallennuksen jälkeen
         };
-        title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (add() && editId) $('xDlg').close(); } });
+        title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (add()) $('xDlg').close(); } });   // K-10: Enter toimii kuten Lisää rutiini -nappi (ei tuplia)
         const openAdd = (r) => {
-          if (r && r.id) { editId = r.id; title.value = r.title; time.value = r.time || ''; who.value = r.who || ''; days.clear(); r.days.forEach((i) => days.add(i)); remind.checked = !!r.remind; }
+          if (r && r.id) { editId = r.id; title.value = r.title; time.value = r.time || ''; days.clear();
+            if (r.who && ![...who.options].some((o) => o.value === r.who)) who.append(el('option', { value: r.who }, `${r.who} (poistettu)`));   // K-20: poistettu henkilö ei muutu hiljaa Kaikiksi
+            who.value = r.who || ''; r.days.forEach((i) => days.add(i)); remind.checked = !!r.remind; }
           else if (editId) { editId = null; title.value = ''; time.value = ''; who.value = ''; days.clear(); [0, 1, 2, 3, 4].forEach((i) => days.add(i)); remind.checked = false; }
           drawDays();
           const id = editId;
@@ -3418,8 +3445,8 @@
         confetti();
       }
       function toggleJob(j, p) {
-        const done = jobDone(today());
-        const i = done.indexOf(j.id);
+        const done = jobDone(today(), true); // K-3: luodaan lista vain kun siihen kirjoitetaan
+                const i = done.indexOf(j.id);
         if (i >= 0) { done.splice(i, 1); sp().stars[p] = Math.max(0, (sp().stars[p] || 0) - (j.stars || 1)); commit(); return; }
         done.push(j.id);
         sp().stars[p] = (sp().stars[p] || 0) + (j.stars || 1);
@@ -3464,7 +3491,9 @@
       const CAT_COLORS = ['var(--gold)', 'var(--t-blue)', 'var(--t-green)', '#7a4fd0', '#0f8f8f', '#a2762b'];
       const FI_MON_SHORT = ['tammi', 'helmi', 'maalis', 'huhti', 'touko', 'kesä', 'heinä', 'elo', 'syys', 'loka', 'marras', 'joulu'];
       const fmtEur = (c) => { const v = Math.round(c || 0) / 100; return `${v.toLocaleString('fi-FI', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })} €`; };
-      const parseEur = (t) => { const v = Number(String(t || '').replace(/\s/g, '').replace(',', '.').replace(/[^\d.]/g, '')); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
+      // T-7: "1.000" ja "1.234,56" = tuhaterotin pisteellä; etumerkillinen summa hylätään (0 → "Anna summa")
+      const parseEur = (t) => { let s = String(t || '').replace(/\s/g, '').replace(/€/g, ''); if (/^-/.test(s)) return 0; s = s.replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.').replace(/[^\d.]/g, ''); const v = Number(s); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
+      const n1 = (n, one, many) => `${n} ${n === 1 ? one : many}`;   // T-17: "1 kulu", "2 kulua"
       const curMonth = () => today().slice(0, 7);
       function finance() {
         const f = (MP().finance ||= {}), oma = moneyScope() === 'oma';
@@ -3486,9 +3515,9 @@
       // TA-7: maksamattomat laskut, joiden eräpäivä on kuun loppuun mennessä (myös aiemmin erääntyneet); vain kuluva kuukausi
       const billsPending = (m) => (m !== curMonth() ? 0 : (MP().bills || []).filter((b) => b.due && b.due <= lastDayOf(m + '-01')).reduce((a, b) => a + (b.amount || 0), 0));
       const budgetTotal = () => finance().cats.reduce((a, c) => a + (c.limit || 0), 0);
-      function addMonths(d, n) {
+      function addMonths(d, n, dayAnchor) {
         const [y, m, dd] = d.split('-').map(Number), t = new Date(y, m - 1 + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
-        return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(dd, last)).padStart(2, '0')}`;
+        return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(dayAnchor || dd, last)).padStart(2, '0')}`;
       }
       // Tasaus: yhteiset kulut jaetaan tasan kaikkien perheenjäsenten kesken; tasaukset (kind settle) kuittaavat velan
       function balances() {
@@ -3576,7 +3605,7 @@
           const b = (MP().bills || []).find((x) => x.id === id); if (!b) return;
           (MP().expenses ||= []).push({ id: uid(), kind: 'exp', date: date || today(), amount: b.amount, cat: b.cat, payer, shared: b.shared, note: b.name, at: Date.now(), bill: b.id });
           if (!getRep(b)) MP().bills = MP().bills.filter((x) => x.id !== b.id);
-          else b.due = nextDue(b.due, getRep(b));
+          else b.due = nextDue(b.due, getRep(b), dueDayOf(b));
           commit();
         }, moneyScope());
       }
@@ -3617,7 +3646,7 @@
           if (!b.due || b.due > mE) return null;
           if (b.due >= mS || isCur) return b.due;
           const r = getRep(b); if (!r || m < curMonth()) return null;
-          let d = b.due, k = 0; while (d < mS && k++ < 1000) d = nextDue(d, r);
+          let d = b.due, k = 0; while (d < mS && k++ < 1000) d = nextDue(d, r, b.dueDay || Number(b.due.slice(8)));
           return d >= mS && d <= mE && !(r.until && d > r.until) ? d : null;
         };
         const billsM = bills.map((b) => ({ b, d: occ(b) })).filter((x) => x.d).sort((a, c) => a.d.localeCompare(c.d)), billsLater = bills.filter((b) => !occ(b));
@@ -3632,7 +3661,7 @@
             el('div', { class: 'kicker' }, isCur ? 'Käytetty tässä kuussa' : 'Käytetty'),
             el('div', { class: 'big' }, fmtEur(spent), ' ', el('small', {}, `/ ${fmtEur(total)}`)),
             el('div', { class: 'mbar' }, el('i', { class: spent > total ? 'over' : '', style: `width:${total ? Math.min(100, (spent / total) * 100) : 0}%` })),
-            el('div', { class: 'row' }, el('span', {}, spent <= total ? 'Jäljellä ' : 'Yli ', el('b', {}, fmtEur(Math.abs(total - spent)))), isCur ? el('span', {}, `${daysLeft} päivää kuuta jäljellä`) : null),
+            el('div', { class: 'row' }, el('span', {}, spent <= total ? 'Jäljellä ' : 'Yli ', el('b', {}, fmtEur(Math.abs(total - spent)))), isCur ? el('span', {}, `${n1(daysLeft, 'päivä', 'päivää')} kuuta jäljellä`) : null),
             pendBills ? el('div', { class: 'row mhero-bills', style: 'margin-top:4px' }, el('span', {}, `Laskuja tulossa ${fmtEur(pendBills)}`),
               el('span', {}, total - spent - pendBills >= 0 ? '→ vapaana ' : '→ yli ', el('b', {}, fmtEur(Math.abs(total - spent - pendBills))))) : null,
             pExps.length ? el('div', { class: 'row mhero-prev' }, el('span', {}, `${isCur ? 'Viime kuussa' : cap(FI_MONTHS[pd.getMonth()])} ${fmtEur(pSpent)}`), el('span', {}, 'ero ', el('b', {}, sgn(spent - pSpent)))) : null) : null;
@@ -3649,7 +3678,7 @@
           // Luokat v2: aiemmin tuodut Muut-kulut, joille löytyy nyt tarkempi luokka → yksi napautus siirtää ne (Kumoa-toast)
           tab === 'kulut' ? (() => { const rc = recatList(); return rc.length ? el('button', { type: 'button', class: 'settle-ok recat-row', onclick: () => withUndo(`${rc.length} ${rc.length === 1 ? 'kulu siirrettiin' : 'kulua siirrettiin'} tarkempiin luokkiin`, () => {
             rc.forEach(([e, c]) => { const cur = (MP().expenses || []).find((x) => x.id === e.id); if (cur) cur.cat = c; }); commit(); }) },
-            el('span', { 'aria-hidden': 'true' }, ln('tag')), `${rc.length} tuotua kulua sopii tarkempaan luokkaan`, el('span', { class: 'chev' }, 'Luokittele ›')) : null; })() : null,
+            el('span', { 'aria-hidden': 'true' }, ln('tag')), `${n1(rc.length, 'tuotu kulu', 'tuotua kulua')} sopii tarkempaan luokkaan`, el('span', { class: 'chev' }, 'Luokittele ›')) : null; })() : null,
           // TA-24: Yhteenveto työpöydällä: vasemmalla kulutuskortti ja tasaus, oikealla Budjetti luokittain
           tab === 'yhteenveto' ? ((side, budget) => (wide ? el('div', { class: 'grid2 money-cols' }, el('div', { class: 'money-col' }, side), budget) : [...side, budget]))([hero,
           tab === 'yhteenveto' ? bal.map((b) => el('div', { class: 'settle' }, el('span', { class: 'em', 'aria-hidden': 'true' }, ln('scale')),
@@ -3740,7 +3769,7 @@
       // Uusi kulu: summa numeronäppäimillä, luokka ja maksaja siruina, yhteinen kulu -kytkin
       function openExpense(pre = {}) {
         const f = finance(), ppl = MP().people;
-        let txt = pre.amount ? (pre.amount % 100 ? (pre.amount / 100).toFixed(2) : String(pre.amount / 100)).replace('.', ',') : '', cat = pre.cat || (f.cats.find((c) => c.id === 'ruoka') || f.cats[0]).id, payer = pre.payer || (ppl.includes(state.me) ? state.me : ppl[0] || '');
+        let txt = pre.amount ? (pre.amount % 100 ? (pre.amount / 100).toFixed(2) : String(pre.amount / 100)).replace('.', ',') : '', cat = (pre.cat && f.cats.some((c) => c.id === pre.cat) ? pre.cat : null) || (f.cats.find((c) => c.id === 'ruoka') || f.cats[0]).id, payer = pre.payer || (ppl.includes(state.me) ? state.me : ppl[0] || '');
         const amountEl = el('div', { class: 'amount', 'aria-live': 'polite' });
         const drawAmount = () => amountEl.replaceChildren(txt || '0', ' ', el('small', {}, '€'));
         const press = (k) => {
@@ -3757,7 +3786,7 @@
         const shared = el('input', { type: 'checkbox', checked: pre.shared ?? ppl.length > 1 });
         const date = el('input', { type: 'date', value: pre.date || today(), 'aria-label': 'Päivä' });
         const note = el('input', { type: 'text', maxlength: 60, placeholder: 'Mihin? esim. Prisma', 'aria-label': 'Selite', value: pre.note || '' });
-        const keyHandler = (e) => { if (document.activeElement === note) return; if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === ',' || e.key === '.') press(','); else if (e.key === 'Backspace') press('⌫'); };
+        const keyHandler = (e) => { if (document.activeElement === note || $('pkDlg').open) return; if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === ',' || e.key === '.') press(','); else if (e.key === 'Backspace') press('⌫'); };
         const edit = pre.edit && pre.id;   // KO-5: muokkaus korvaa rivin id:llä
         const saveExp = () => {
           const amount = parseEur(txt);
@@ -3794,14 +3823,14 @@
           $('pkDlg').showModal();
         };
         // TA-6: poistettavan luokan kulut siirretään valittuun luokkaan tallennettaessa (siirrot järjestyksessä)
-        const moves = [], allExp = (MP().expenses || []).filter((e) => e.kind !== 'settle');
+        const moves = [], allExp = (MP().expenses || []).filter((e) => e.kind !== 'settle'), allBills = (MP().bills || []);   // T-13: myös laskut siirretään
         const effCat = (id) => moves.reduce((c, [a, b]) => (c === a ? b : c), id);
         const delCat = (r) => {
-          const own = allExp.filter((e) => effCat(e.cat) === r.id), drop = () => { rows.splice(rows.indexOf(r), 1); draw(); };
-          if (!own.length) return drop();
+          const own = allExp.filter((e) => effCat(e.cat) === r.id), ownB = allBills.filter((b) => effCat(b.cat) === r.id), drop = () => { rows.splice(rows.indexOf(r), 1); draw(); };
+          if (!own.length && !ownB.length) return drop();
           const others = rows.filter((x) => x !== r);
           fill($('pkBody'), el('h2', {}, `Poistetaanko ${r.name || 'luokka'}?`),
-            el('p', { class: 'sub', id: 'catMoveQ', style: 'margin:0' }, `Luokassa on ${own.length} ${own.length === 1 ? 'kulu' : 'kulua'} (${fmtEur(own.reduce((a, e) => a + (e.amount || 0), 0))}).${others.length ? ' Siirrä kulut luokkaan:' : ' Kulut jäävät luokittelemattomiksi.'}`),
+            el('p', { class: 'sub', id: 'catMoveQ', style: 'margin:0' }, `Luokassa on ${[own.length ? n1(own.length, 'kulu', 'kulua') : '', ownB.length ? n1(ownB.length, 'lasku', 'laskua') : ''].filter(Boolean).join(' ja ')} (${fmtEur([...own, ...ownB].reduce((a, e) => a + (e.amount || 0), 0))}).${others.length ? ' Siirrä kulut luokkaan:' : ' Kulut jäävät luokittelemattomiksi.'}`),
             others.length ? el('div', { class: 'cs', role: 'group', 'aria-labelledby': 'catMoveQ' }, others.map((o) => el('button', { type: 'button', class: 'cs-chip cat-chip', onclick: () => { moves.push([r.id, o.id]); $('pkDlg').close(); drop(); } }, catLabel(o)))) : null,
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('pkDlg').close() }, 'Peruuta'),
               el('button', { type: 'button', class: 'btn danger', onclick: () => { $('pkDlg').close(); drop(); } }, 'Poista siirtämättä')));
@@ -3836,7 +3865,7 @@
         const f = finance(), ppl = MP().people;
         const name = el('input', { type: 'text', maxlength: 40, placeholder: 'esim. Sähkö', 'aria-label': 'Laskun nimi', value: b ? b.name : '' });
         const amount = el('input', { type: 'text', inputmode: 'decimal', placeholder: '0,00', 'aria-label': 'Summa euroina', value: b ? (b.amount / 100).toFixed(2).replace('.', ',') : '' });   // MU-24/TA-28: aina kaksi desimaalia
-        const due = el('input', { type: 'date', value: b ? b.due : today(), 'aria-label': 'Eräpäivä' });
+        const due = el('input', { type: 'date', required: true, value: b ? b.due : today(), 'aria-label': 'Eräpäivä' });   // T-1: eräpäivä on pakollinen (ei "Ei päivää" -valintaa)
         const repF = repField(b ? getRep(b) : { unit: 'month', n: 1 }, { noneHint: 'poistuu, kun merkitset maksetuksi', days: false, noDaily: true, next: () => due.value });
         due.addEventListener('change', () => repF.redraw());
         const cat = el('select', { 'aria-label': 'Luokka' }, f.cats.map((c) => el('option', { value: c.id, 'data-ico': emoIco(c.emoji) || CAT_ICON[c.id] || 'tag', selected: (b ? b.cat : (f.cats.find((x) => x.id === 'asuminen') || f.cats[0]).id) === c.id }, c.name)));
@@ -3864,6 +3893,7 @@
         };
         const pay = () => {
           const v = read(); if (!v.amount) return showErr(amount, 'Anna summa euroina, esim. 49,90.');
+          if (!v.due) return showErr(due, 'Valitse eräpäivä.');   // T-1: ilman eräpäivää seuraava eräpäivä olisi NaN
           const cur = (MP().bills || []).find((x) => x.id === b.id);
           if (!cur) { $('xDlg').close(); return toast('Laskua ei enää löydy.'); }
           Object.assign(cur, v);
@@ -4045,7 +4075,8 @@
         const k = payeeKey(r.payee), mem = (finance().payeeBills || {})[k];
         return (MP().bills || []).find((b) => {
           const bn = payeeKey(b.name); if (!bn || !k) return false;
-          const nameOk = k.includes(bn) || bn.includes(k.split(' ')[0]) || mem === b.id;
+          const w = k.split(' ')[0];   // T-2: "K-Market" → "k" osuisi lähes mihin tahansa laskuun
+          const nameOk = k.includes(bn) || (w.length >= 3 && bn.includes(w)) || mem === b.id;
           return nameOk && billNear(r, b);
         });
       }
@@ -4064,7 +4095,7 @@
           const box = $('xBody'), snap = box.firstChild ? scrollSnap($('xDlg')) : null, ae = document.activeElement;
           if (ae && box.contains(ae) && ae.dataset.fk) fkey = ae.dataset.fk;
           fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? 'Tiliote omaan talouteen' : 'Tiliote yhteiseen talouteen'),
-            el('p', { class: 'sub', style: 'margin:0' }, `${items.length} menoa${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${skippedIn} tuloa ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
+            el('p', { class: 'sub', style: 'margin:0' }, `${n1(items.length, 'meno', 'menoa')}${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${n1(skippedIn, 'tulo', 'tuloa')} ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
             ppl.length ? el('div', { class: 'cs', role: 'group', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
             // YL-11: rivi = ruksi + nimi / päivä + summa / valinnat siruina omalla rivillään
             el('div', { class: 'imp-list' }, items.length ? items.map((r, i) => { const c = catById(r.cat), name = r.payee || r.desc || 'Tuntematon';
@@ -4111,13 +4142,13 @@
         const f = finance(); f.payeeCats ||= {};
         if (sel.some((r) => r.billManual && r.bill)) f.payeeBills ||= {};
         const paid = new Set();
-        withUndo(`Tuotu ${sel.length} kulua`, () => {
+        withUndo(`Tuotu ${n1(sel.length, 'kulu', 'kulua')}`, () => {
           sel.forEach((r) => {
             if (r.bill) r.bill = (MP().bills || []).find((x) => x.id === r.bill.id) || null;
             (MP().expenses ||= []).push({ id: uid(), kind: 'exp', date: r.date, amount: -r.amount, cat: r.cat, payer, shared: r.shared, note: (r.payee || r.desc).slice(0, 60), at: Date.now(), imp: r.key, ...(r.bill ? { bill: r.bill.id } : {}) });
             if (r.catSet) f.payeeCats[payeeKey(r.payee)] = r.cat;
             if (r.billManual && r.bill && payeeKey(r.payee)) f.payeeBills[payeeKey(r.payee)] = r.bill.id;   // YL-12: saaja→lasku muistiin
-            if (r.bill && !paid.has(r.bill.id)) { paid.add(r.bill.id); const cb = MP().bills.find((x) => x.id === r.bill.id) || r.bill; if (!getRep(cb)) MP().bills = MP().bills.filter((x) => x.id !== cb.id); else cb.due = nextDue(cb.due, getRep(cb)); }
+            if (r.bill && !paid.has(r.bill.id)) { paid.add(r.bill.id); const cb = MP().bills.find((x) => x.id === r.bill.id) || r.bill; if (!getRep(cb)) MP().bills = MP().bills.filter((x) => x.id !== cb.id); else cb.due = nextDue(cb.due, getRep(cb), dueDayOf(cb)); }
             if (r.newBill) (MP().bills ||= []).push({ id: uid(), name: (r.payee || r.desc).slice(0, 40), amount: -r.amount, due: addMonths(r.date, 1), rep: { unit: 'month', n: 1 }, cat: r.cat, remind: 2, shared: r.shared });
           });
           commit();
@@ -4247,7 +4278,7 @@
                 if (dog.tasks.every((x) => dd2[petDoneKey(dog, d, x)])) setTimeout(confetti, 200);
               } }, el('span', { class: 'c', 'aria-hidden': 'true' }, done ? '✓' : ''), el('span', {}, t.title, el('small', {}, done ? [done.by, done.at].filter(Boolean).join(' ') : t.time ? `klo ${t.time}` : '')));
             })),
-            left != null ? el('div', { class: 'warn' }, el('span', { class: 'sp' }, left > 0 ? `Ruoka riittää noin ${left} päivää` : 'Ruoka on todennäköisesti lopussa'),
+            left != null ? el('div', { class: 'warn' }, el('span', { class: 'sp' }, left > 0 ? `Ruoka riittää noin ${n1(left, 'päivän', 'päivää')}` : 'Ruoka on todennäköisesti lopussa'),
               // KO-14: napit yhtenä ryhmänä (eivät rivity ripaleisesti)
               el('div', { class: 'warn-actions' }, left <= 7 ? (onList ? el('button', { type: 'button', class: 'btn', 'aria-label': `${food} on kauppalistalla – avaa kauppalista`, onclick: goList }, 'Listalla ✓') : el('button', { type: 'button', class: 'btn', onclick: toList }, 'Kauppalistalle')) : null,
                 el('button', { type: 'button', class: 'btn', onclick: () => { dog.food.bought = today(); save(); render(); toast('Ruokasäkki merkitty ostetuksi'); } }, 'Ostettu tänään')))
@@ -4462,9 +4493,9 @@
         let list = sp().todos.filter((t) => !t.done || t.doneAt === d);
         if (compact) list = list.filter((t) => !t.due || t.due <= addDays(d, 2)).slice(0, rows || (innerWidth > 900 ? 5 : 2));
         list.sort((a, b) => (a.done - b.done) || (a.due || '9').localeCompare(b.due || '9'));
-        const inp = el('input', { type: 'text', maxlength: 80, placeholder: 'Uusi tehtävä' });
+        const inp = el('input', { type: 'text', id: 'todoAdd', maxlength: 80, placeholder: 'Uusi tehtävä' });
         const due = el('input', { type: 'date', 'aria-label': 'Määräpäivä', 'data-short': '1' });
-        const add = () => { if (!inp.value.trim()) return; sp().todos.push({ id: uid(), text: inp.value.trim(), due: due.value, done: false }); commit(); };
+        const add = () => { if (!inp.value.trim()) return; sp().todos.push({ id: uid(), text: inp.value.trim(), due: due.value, done: false }); commit(); setTimeout(() => { const n = $('todoAdd'); if (n) n.focus(); }, 0); };   // T-18: fokus säilyy, useampi tehtävä peräkkäin
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
         return el('section', { class: 'card' },
           el('div', { class: 'card-head' }, el('h2', {}, compact ? 'Tehtävät' : 'Avoimet'), compact ? el('button', { type: 'button', class: 'linkbtn', onclick: () => { ui.view = 'todos'; render(); } }, 'Kaikki') : null),
@@ -4551,9 +4582,17 @@
         const base = r.servings || 4;
         serv = Math.max(1, Math.min(200, serv || base));
         let n = 0;
+        // T-5: sama aines kahdesti (2 dl + 1 dl sokeria) lasketaan yhteen; eri yksikkö → oma rivi (slug-2)
+        const merged = new Map();
         (r.ingredients || []).forEach((i) => {
           if (/^(vettä|vesi|suolaa|suola|pippuria)$/i.test(i.name)) return;
-          const id = `r:${r.id}:${slugOf(i.name)}`;
+          const s = slugOf(i.name), m = merged.get(s);
+          if (m && (m.unit || '') === (i.unit || '') && m.qty != null && i.qty != null) { m.qty += i.qty; return; }
+          if (m) { let k = 2; while (merged.has(`${s}-${k}`)) k++; merged.set(`${s}-${k}`, { ...i }); return; }
+          merged.set(s, { ...i });
+        });
+        merged.forEach((i, s) => {
+          const id = `r:${r.id}:${s}`;
           let x = sp().grocery.find((g) => g.id === id);
           if (x && x.done) { sp().grocery = sp().grocery.filter((g) => g.id !== x.id); x = null; }   // ostettu → uusi rivi
           if (!x) { x = { id, text: i.name, cat: i.cat || guessCat(i.name), done: false }; sp().grocery.push(x); }
@@ -4580,7 +4619,7 @@
           const r = recipeById(rid), sv = its[0].serv || 1;
           const step = (d) => { setListServ(rid, sv + d); commit(); draw(); };
           fill($('xBody'), el('h2', {}, `${r ? r.emoji || '🍽️' : '🍽️'} ${listRecName(rid)}`),
-            el('p', { class: 'sub', style: 'margin:0' }, `${its.length} ainesta kauppalistalla`),
+            el('p', { class: 'sub', style: 'margin:0' }, `${n1(its.length, 'aines', 'ainesta')} kauppalistalla`),
             el('div', { class: 'gl-rs-serv' }, el('span', {}, 'Annoksia'),
               el('span', { style: 'display:flex;gap:8px;align-items:center' },
                 el('button', { type: 'button', class: 'btn round', 'aria-label': 'Vähemmän annoksia', disabled: sv <= 1, onclick: () => step(-1) }, '−'),
@@ -4626,7 +4665,7 @@
             times.forEach((k, r) => { const want = (r.servings || 4) * k, had = listServ(r.id);
               if (had) { nOld++; if (want > had) addRecipeToList(r, want); } else { nNew++; n += addRecipeToList(r, want); } });
             commit();
-            const tNew = nNew ? `${nNew} ${nNew === 1 ? 'uusi resepti' : 'uutta reseptiä'} lisätty kauppalistalle (${n} ainesta)` : 'Ei uusia reseptejä';
+            const tNew = nNew ? `${nNew} ${nNew === 1 ? 'uusi resepti' : 'uutta reseptiä'} lisätty kauppalistalle (${n1(n, 'aines', 'ainesta')})` : 'Ei uusia reseptejä';
             toast(nOld ? `${tNew}, ${nOld} oli jo listalla` : tNew);
           } }, ...withIco('cart', `Ainekset (${planDays.length} pv)`)) : null),   // lyhyt teksti mahtuu 360 px:iin
           // JK-12: lukkosarakkeen pysyvä selite (ei pelkkä title-vihje)
@@ -4820,7 +4859,7 @@
               open && !(adding && its.length) ? saveOwn : null));
         };
         draw();
-        $('xDlg').showModal();
+        $("xDlg").showModal(); $("xDlg").dataset.form = "1"; // T-19
       }
       // RL-1: päivän useampi resepti → valitse avattava (Tänään-laatta)
       function openMealDay(d) {
@@ -4831,7 +4870,7 @@
           el('div', { class: 'actions', style: 'flex-wrap:wrap' },
             el('button', { type: 'button', class: 'btn', onclick: () => { $('xDlg').close(); pickMeal(d); } }, 'Muokkaa päivän ruokia'),
             el('button', { type: 'button', class: 'btn primary', onclick: () => $('xDlg').close() }, 'Sulje')));
-        $('xDlg').showModal();
+        $("xDlg").showModal(); $("xDlg").dataset.form = "1"; // T-19
       }
       // RL-1: uusi arvonnan yhdistelmä (2+ reseptiä yhtenä vaihtoehtona); avautuu pkDlg:hen (JK-2: arvontalistan lehden tilalle,
       // back = Peruuta palaa listaan, Tallenna kutsuu after():ia sulkematta lehteä)
@@ -4882,7 +4921,7 @@
         fill($('pkBody'), el('h2', { tabindex: cur ? '-1' : null }, cur ? 'Muokkaa yhdistelmää' : 'Uusi yhdistelmä'), info, sp().recipes.length > 5 ? q : null, list, name,
           el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: close }, 'Peruuta'), ok), delRow);
         // muokkauksessa fokus lehteen (puhelimen näppäimistö ei aukea hakukenttään); uudessa kuten ennen
-        if (!$('pkDlg').open) $('pkDlg').showModal(); else if (cur) $('pkBody').querySelector('h2').focus({ preventScroll: true }); else $('pkBody').querySelector('input, button')?.focus();
+        if (!$("pkDlg").open) { $("pkDlg").showModal(); $("pkDlg").dataset.form = "1"; } else if (cur) $('pkBody').querySelector('h2').focus({ preventScroll: true }); else $('pkBody').querySelector('input, button')?.focus();
         $('pkDlg').scrollTop = 0;
       }
 
@@ -4941,7 +4980,7 @@
           el('p', { class: 'sub', style: 'margin:0' }, 'Jos annat jo olemassa olevan kansion nimen, kansiot yhdistetään.'), inp,
           el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn', onclick: () => $('xDlg').close() }, 'Peruuta'),
             el('button', { type: 'button', class: 'btn primary', onclick: go }, 'Tallenna')));
-        $('xDlg').showModal(); setTimeout(() => inp.select(), 50);
+        $("xDlg").showModal(); $("xDlg").dataset.form = "1"; setTimeout(() => inp.select(), 50);
       }
 
       // Perusvarasto: reseptien ainekset, joiden nimessä on varaston sana, siirtyvät "Tarkista kaapista" -kohtaan
@@ -4989,7 +5028,7 @@
           const r = recipeById(rid), name = listRecName(rid), n = open.filter((y) => y.rid === rid).length;
           return el('span', { class: 'chip gl-rchip' },
             el('button', { type: 'button', class: 'gl-rc-open', 'aria-label': `${name}: ${n} ainesta listalla, näytä`, onclick: () => openListRecipe(rid) },
-              el('span', { class: 'gl-rc-n' }, `${r ? r.emoji || '🍽️' : '🍽️'} ${name}`), el('small', {}, `· ${n} ainesta`)),
+              el('span', { class: 'gl-rc-n' }, `${r ? r.emoji || '🍽️' : '🍽️'} ${name}`), el('small', {}, `· ${n1(n, 'aines', 'ainesta')}`)),
             el('button', { type: 'button', class: 'x', 'aria-label': `Poista reseptin ${name} ainekset listalta`, onclick: () => dropRecipe(rid) }, '×'));
         };
         const groupRow = (items) => {   // sama aines useasta reseptistä = yksi rivi
@@ -5027,8 +5066,8 @@
         let gone = null;   // YL-17: viimeksi poistettu; kumoa ikkunan sisällä (#toast on inertti modaalin aikana)
         const draw = () => {
           const pan = (sp().pantry ||= []);
-          const inp = el('input', { type: 'text', maxlength: 40, placeholder: 'esim. suolaa, oliiviöljyä', 'aria-label': 'Lisää varastoon' });
-          const add = (v) => { v = normName(v); if (!v || pan.includes(v)) return; pan.push(v); pan.sort((a, b) => a.localeCompare(b, 'fi')); if (gone === v) gone = null; save(); draw(); };
+          const inp = el('input', { type: 'text', id: 'pantryAdd', maxlength: 40, placeholder: 'esim. suolaa, oliiviöljyä', 'aria-label': 'Lisää varastoon' });
+          const add = (v) => { v = normName(v); if (!v || pan.includes(v)) return; pan.push(v); pan.sort((a, b) => a.localeCompare(b, 'fi')); if (gone === v) gone = null; save(); draw(); const n = $('pantryAdd'); if (n) n.focus(); };   // T-18
           inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(inp.value); });
           const sugg = [...new Set(sp().grocery.filter((x) => !x.done && x.rid && x.cat === 'Kuivatuotteet' && !inPantry(x)).map((x) => normName(x.text)))].filter((n) => !pan.includes(n)).slice(0, 30);
           fill($('xBody'), el('h2', {}, 'Varasto'),
@@ -5041,7 +5080,7 @@
               el('div', { class: 'chips', style: 'margin:0' }, sugg.map((n) => el('button', { type: 'button', class: 'chip', onclick: () => add(n) }, '+ ', n)))) : null,
             el('div', { class: 'actions' }, el('button', { type: 'button', class: 'btn primary', onclick: () => { if (inp.value.trim()) add(inp.value); $('xDlg').close(); render(); } }, 'Valmis')));
         };
-        draw(); $('xDlg').showModal();
+        draw(); $("xDlg").showModal(); $("xDlg").dataset.form = "1"; // T-19
       }
 
       // Reseptin katselu (annosmäärä, ainekset, lisäys kauppalistalle ja viikolle)
@@ -5291,7 +5330,7 @@
           $('reFolderChips').replaceChildren(...known.map((f) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(v === f), onclick: () => { typing = false; $('reFolder').value = f; drawFolders(); } }, f)),
             el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(!$('reFolder').hidden), onclick: () => { typing = true; $('reFolder').value = ''; drawFolders(); $('reFolder').focus(); } }, '+ Uusi kansio'));
         };
-        drawFolders(); $('reFolder').oninput = () => { typing = true; drawFolders(); };
+        drawFolders(); $('reFolder').oninput = () => { typing = true; drawFolders(); }; $('reFolder')._kkDraw = () => { typing = false; drawFolders(); };   // T-12: tuonti päivittää kansiosirut
         $('reMsg').textContent = ''; $('reFetchMsg').textContent = ''; clearErrs($('reForm'));
         editImg = undefined; $('reImg').value = '';
         const im = r ? recImg(r) : '';
@@ -5362,7 +5401,7 @@
         if (d.time) $('reTime').value = d.time;
         if (d.servings) $('reServ').value = d.servings;
         const c = (d.category + ' ' + d.name).toLowerCase();
-        if (/jälki|kakku|leivon|piirak|keks|jäätelö|dessert/.test(c)) $('reFolder').value = 'Jälkiruoat';
+        if (/jälki|kakku|leivon|piirak|keks|jäätelö|dessert/.test(c)) { $('reFolder').value = 'Jälkiruoat'; if ($('reFolder')._kkDraw) $('reFolder')._kkDraw(); }
         const em = /keitto/.test(c) ? '🍲' : /pasta|spagett|lasagne/.test(c) ? '🍝' : /taco|tortilla/.test(c) ? '🌮' : /curry/.test(c) ? '🍛' : /salaat/.test(c) ? '🥗' : /pizza/.test(c) ? '🍕' : /kala|lohi/.test(c) ? '🐟' : /kana|broiler/.test(c) ? '🍗' : /kakku|piirak|jälki/.test(c) ? '🍰' : /pannukak|lettu|ohukai/.test(c) ? '🥞' : null;
         if (em) $('reEmoji').value = em;
         msg.textContent = `Löytyi: ${(d.ingredients || []).length} ainesta${d.steps?.length ? `, ${d.steps.length} vaihetta` : ''}. Tarkista ja tallenna.`;
@@ -5619,7 +5658,7 @@
           await navigator.serviceWorker.ready;
           const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) }));
           const { error } = await sb.rpc('kk_push_subscribe', { p_endpoint: sub.endpoint, p_p256dh: enc(sub.getKey('p256dh')), p_auth: enc(sub.getKey('auth')), p_device: navigator.userAgent.slice(0, 120) });
-          if (error) throw error;
+          if (error) { try { await sub.unsubscribe(); } catch {} throw error; }   // T-4: ilman palvelimen tilausta selaimen tilaus näyttäisi "Käytössä ✓" turhaan
           toast('Muistutukset käytössä tässä laitteessa.');
         } catch (e) {
           // selaimen lupavirhe (ei palvelimen RPC-virhe, jolla on code)
@@ -5804,9 +5843,9 @@
         let [h, mi] = (inp.value || (inp._kkSuggest && inp._kkSuggest()) || '').split(':');
         const commitT = (close) => { if (h == null || h === '') { if (close) $('pkDlg').close(); return; } nativeValue(inp).set.call(inp, `${h}:${mi || '00'}`); inp._kkSync(); fireChange(inp); if (close) $('pkDlg').close(); else draw(); };
         // KA-11: tarkka aika minuutin tarkkuudella (8:07, 807, 8.07); Valmis käyttää kirjoitettua aikaa
-        let goExact = null;
+        let goExact = null, exactVal = '';   // T-24: kirjoitettu tarkka aika säilyy, vaikka tunti valitaan (draw() luo kentän uusiksi)
         const exact = () => {
-          const f = el('input', { type: 'text', id: 'pkExact', inputmode: 'numeric', maxlength: 5, placeholder: 'hh:mm', 'aria-label': 'Tarkka aika (hh:mm)', autocomplete: 'off' });
+          const f = el('input', { type: 'text', id: 'pkExact', inputmode: 'numeric', maxlength: 5, placeholder: 'hh:mm', 'aria-label': 'Tarkka aika (hh:mm)', autocomplete: 'off', value: exactVal, oninput: () => { exactVal = f.value; } });
           const go = () => {
             const v = f.value.trim(), m = /^(\d{1,2})[:.]?(\d{2})$/.exec(v) || /^(\d{1,2})$/.exec(v);
             const H = m ? Number(m[1]) : NaN, M = m && m[2] ? Number(m[2]) : 0;
