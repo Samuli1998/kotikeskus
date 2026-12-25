@@ -643,7 +643,7 @@
       .bgroups { display: grid; gap: 12px; margin-bottom: 16px; align-items: start; }
       @media (min-width: 901px) { .bgroups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
       .bgroup { border-radius: 26px; padding: 12px; display: grid; gap: 10px; background: color-mix(in srgb, var(--sec) 17%, var(--card)); }
-      .bgroup.bg-blue { --sec: var(--t-blue); } .bgroup.bg-yellow { --sec: var(--t-yellow); } .bgroup.bg-green { --sec: var(--t-green); } .bgroup.bg-pink { --sec: var(--t-pink); }
+      .bgroup.bg-blue { --sec: var(--t-blue); } .bgroup.bg-yellow { --sec: var(--t-yellow); } .bgroup.bg-green { --sec: var(--t-green); } .bgroup.bg-pink { --sec: var(--t-pink); } .bgroup.bg-red { --sec: var(--t-red); }
       .bgroup > .bg-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 0; }
       .bgroup > .bg-head h2 { margin: 0; font-size: 16px; font-weight: 900; flex: 1; }
       .bgroup > .bg-head svg.ln { width: 22px; height: 22px; }
@@ -1200,6 +1200,25 @@
       .bill-row .bill-paid { display: inline-flex; align-items: center; min-height: 32px; margin-bottom: 4px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--ink); background: color-mix(in srgb, var(--t-green) 32%, transparent); pointer-events: none; white-space: nowrap; }
       .bill-part, .bill-part .c-ico-t { white-space: nowrap; }
 
+      /* Makrot (Oma): makrot.js */
+      .mk-macs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+      .mk-mac span { font-size: 12px; color: #e6e0d7; } .mk-mac b { display: block; font: 800 18px/1.2 var(--sans); } .mk-mac b small { font-size: 12px; color: #c9c2b8; font-weight: 700; }
+      .mk-mac .mbar { height: 8px; margin: 6px 0 0; } .mk-mac.p .mbar i { background: var(--t-green); } .mk-mac.c .mbar i { background: var(--t-yellow); } .mk-mac.f .mbar i { background: var(--t-pink); }
+      .mhero .mk-goal { color: #fff; min-height: 40px; text-decoration: underline; text-decoration-color: var(--t-red); text-decoration-thickness: 3px; text-underline-offset: 5px; border: 0; box-shadow: none; }
+      .mk-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; } .mk-acts .btn { min-height: 48px; padding: 8px 6px; }
+      .mk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .mk-two .btn { min-height: 44px; }
+      .mk-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mk-four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .mk-list { display: grid; gap: 6px; }
+      .mk-out { background: var(--bg); border-radius: 16px; padding: 12px 14px; } .mk-out b { display: block; font: 800 24px/1.2 var(--sans); } .mk-out span { font-size: 13px; color: var(--muted); }
+      .mk-cam { position: relative; border-radius: 18px; overflow: hidden; background: #000; } .mk-cam[hidden] { display: none; }
+      .mk-video { display: block; width: 100%; height: 38dvh; min-height: 200px; object-fit: cover; }
+      .mk-aim { position: absolute; inset: 22% 12%; border: 3px solid #fff; border-radius: 16px; box-shadow: 0 0 0 200vmax #0006; }
+      .mk-sub { margin: 10px 0 0; } .mk-sub .msub { margin: 0; }
+      .mk-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+      .mk-week button { border: 0; background: none; padding: 0; display: grid; gap: 4px; justify-items: center; font-size: 12px; font-weight: 700; color: var(--muted); min-height: 44px; }
+      .mk-week button[aria-current='true'] { color: var(--ink); } .mk-week button[aria-current='true'] i { background: var(--t-red); }
+      .mk-bar { display: flex; align-items: flex-end; width: 100%; height: 96px; background: var(--bg); border-radius: 10px; overflow: hidden; } .mk-bar i { display: block; width: 100%; background: color-mix(in srgb, var(--t-red) 45%, var(--card)); border-radius: 8px 8px 0 0; }
+      .mk-line { position: absolute; left: 0; right: 0; top: calc(96px - 96px * var(--y)); border-top: 2px dashed var(--ink); pointer-events: none; z-index: 1; }
     </style>
   </head>
   <body>
@@ -1437,6 +1456,7 @@
       </form>
     </dialog>
 
+    <script src="makrot.js"></script>
     <script>
       const $ = (id) => document.getElementById(id);
       const KINDS = [['koulu', 'Koulu'], ['tyo', 'Työ'], ['harrastus', 'Harrastus'], ['perhe', 'Yhteinen'], ['terveys', 'Terveys'], ['muu', 'Muu']];
@@ -1469,8 +1489,9 @@
         ['koira', 'Lemmikki', 'Päivän kuittaukset, ruoan riittävyys ja lemmikin terveys (Koti-välilehdellä). Laji ja nimi Koti → Muokkaa.'],
         ['kodinhoito', 'Kotityöt', 'Siivous ja muut toistuvat kotityöt aikuisille: viikoittain, 2 viikon välein tai kuukausittain, vuorotellen'],   // AS-5
         ['lapset', 'Lapset', 'Lasten työt, tähdet ja tähtipalkinnot'],
+        ['makrot', 'Makrot', 'Ruoan makrot, tuotteen skannaus ja liikunta (Oma-puolella, jokaisella omat tiedot)'],
       ];
-      const MOD_DEFAULT = { ruoka: true, talous: true, koti: true, koira: true, kodinhoito: false, lapset: false };
+      const MOD_DEFAULT = { ruoka: true, talous: true, koti: true, koira: true, kodinhoito: false, lapset: false, makrot: true };
       const mods = () => ({ ...MOD_DEFAULT, ...(state.spaces.perhe.modules || {}) });
       const modOn = (k) => !!mods()[k];
       const NAV = {
@@ -1479,7 +1500,7 @@
           return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ...(m.ruoka ? [['meals', 'Ruoka']] : []), ...(m.talous ? [['money', 'Talous']] : []),
             ...(m.koti || m.koira || m.kodinhoito ? [['home', 'Koti']] : []), ...(m.lapset ? [['jobs', 'Lapset']] : [])];
         },
-        get oma() { return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ['routines', 'Rutiinit'], ['todos', 'Tehtävät'], ...(modOn('talous') ? [['money', 'Talous']] : [])]; },
+        get oma() { return [['today', 'Tänään'], ['calendar', 'Kalenteri'], ['routines', 'Rutiinit'], ['todos', 'Tehtävät'], ...(modOn('talous') ? [['money', 'Talous']] : []), ...(modOn('makrot') ? [['macros', 'Makrot']] : [])]; },
       };
       // Alapalkkiin mahtuu 5: jos osioita on enemmän, viimeisenä on "Lisää", joka avaa loput
       // Käyttäjän järjestys ja piilotukset (kk-layout). Piilotetut ja ylimääräiset menevät Lisää-valikkoon.
@@ -1521,7 +1542,7 @@
         for (const k of kids.flat(9)) if (k != null && k !== false) n.append(k);
         return n;
       }
-      const NAV_SYM = { today: 'i-house', calendar: 'i-cal', routines: 'i-repeat', jobs: 'i-star', todos: 'n-todo', meals: 'e-plate', money: 'i-wallet', home: 'n-home', settings: 'i-gear' };
+      const NAV_SYM = { today: 'i-house', calendar: 'i-cal', routines: 'i-repeat', jobs: 'i-star', todos: 'n-todo', meals: 'e-plate', money: 'i-wallet', home: 'n-home', macros: 'i-flame', settings: 'i-gear' };
       const icon = (name) => {
         const t = document.createElement('template');
         // Värikuvakkeet spritestä; 'more' (kolme pistettä) jää viivaksi
@@ -2225,7 +2246,7 @@
         if (conflict) { toast(conflictMsg(lost), 'error'); render(); }
       }
       // YL-4: versioristiriidassa kerrotaan, mikä osa palautui toisen laitteen versioon (vain kk_save-dokumentti)
-      const DOC_PART = { finance: 'budjettiasetukset', pantry: 'kotona on -lista', people: 'perheenjäsenet', todos: 'tehtävät', rewards: 'palkinnot', pets: 'lemmikit', dog: 'lemmikin tiedot',
+      const DOC_PART = { macro: 'makrot', finance: 'budjettiasetukset', pantry: 'kotona on -lista', people: 'perheenjäsenet', todos: 'tehtävät', rewards: 'palkinnot', pets: 'lemmikit', dog: 'lemmikin tiedot',
         modules: 'osioiden valinnat', drawPool: 'arvontalista', drawCombos: 'arvonnan yhdistelmät', mealLock: 'arvonnan lukitut päivät', grocery: 'kauppalista', events: 'tapahtumat', routines: 'rutiinit', routineDone: 'rutiinikuittaukset', jobs: 'lasten työt', jobDone: 'lasten töiden kuittaukset',
         stars: 'tähdet', chores: 'kotityöt', choreDone: 'kotityökuittaukset', meals: 'ruokalista', mealRecipe: 'ruokalista', recipes: 'reseptit', recipeImg: 'reseptikuvat', bring: 'muista mukaan -lista',
         expenses: 'kulut', bills: 'laskut', care: 'ylläpito', dogDone: 'lemmikin kuittaukset' };
@@ -2613,7 +2634,7 @@
             : [el('span', {}, el('i', { class: 'dot', style: 'background:var(--accent)' }), 'Oma'),
                state.merge ? el('span', {}, el('i', { class: 'dot', style: 'background:var(--c-perhe)' }), 'Perheen (minun)') : null]).filter(Boolean),
         );
-        const views = { today: viewToday, calendar: viewCalendar, routines: viewRoutines, jobs: viewJobs, todos: viewTodos, meals: viewMeals, money: viewMoney, home: viewHome, settings: () => { openSettings(); ui.view = 'today'; return viewToday(); } };
+        const views = { today: viewToday, calendar: viewCalendar, routines: viewRoutines, jobs: viewJobs, todos: viewTodos, meals: viewMeals, money: viewMoney, home: viewHome, macros: viewMacros, settings: () => { openSettings(); ui.view = 'today'; return viewToday(); } };
         // Ilman onnistunutta latausta ei näytetä perheen luontia eikä tyhjää näkymää: latausruutu tai virhekortti
         const noLoad = !!cloud.user && !cloud.loaded && ui.view !== 'settings' && (setup || !cloud.cached);
         const vkey = `${ui.space}|${ui.view}|${ui.food || ''}|${ui.money || ''}|${ui.home || ''}`, snap = vkey === lastScrollKey ? scrollSnap($('main')) : null;
@@ -2902,16 +2923,17 @@
       // Etusivu: kaikki on laattoja samassa ruudukossa. Värilaatat (pieni/normaali/leveä, väri, kuvake) ja kortit
       // (Päivämme, Rutiinit, Siivous, Muista mukaan, Tehtävät; normaali/leveä). Leveä laatta näyttää lisärivit.
       // Pitkä painallus avaa muokkaustilan; järjestys, koot ja värit tallentuvat käyttäjän omaan dokumenttiin.
-      const SEC_OF = { next: 'kal', agenda: 'kal', tulevat: 'kal', mukaan: 'kal', ruoka: 'ruoka', kauppa: 'ruoka', budjetti: 'talous', laskut: 'talous', tehtavat: 'teht', 'tehtavat-k': 'teht' };
+      const SEC_OF = { next: 'kal', agenda: 'kal', tulevat: 'kal', mukaan: 'kal', ruoka: 'ruoka', kauppa: 'ruoka', budjetti: 'talous', laskut: 'talous', tehtavat: 'teht', 'tehtavat-k': 'teht', makrot: 'makro' };
       const SECS = {
         kal: ['blue', 'Kalenteri', 'cal', () => { ui.view = 'calendar'; }],
         ruoka: ['yellow', 'Ruoka', 'fork', () => { ui.view = 'meals'; }],
         koti: ['green', 'Koti', 'house', () => { ui.view = modOn('koti') || modOn('koira') || modOn('kodinhoito') ? 'home' : 'routines'; }],
         talous: ['pink', 'Talous', 'wallet', () => { ui.view = 'money'; }],
         teht: ['violet', 'Tehtävät', 'n-todo', () => { ui.view = 'todos'; }],
+        makro: ['red', 'Makrot', 'flame', () => { ui.view = 'macros'; ui.macDay = null; }],
         rutiini: ['green', 'Rutiinit', 'repeat', () => { ui.view = 'routines'; }],
       };
-      const NAV_COL = { calendar: 'blue', meals: 'yellow', money: 'pink', home: 'green', todos: 'violet', routines: 'green', jobs: 'green' };
+      const NAV_COL = { calendar: 'blue', meals: 'yellow', money: 'pink', home: 'green', todos: 'violet', routines: 'green', jobs: 'green', macros: 'red' };
       function bento(d, evs, upcoming) {
         const go = (fn) => () => { fn(); render(); scrollTo(0, 0); };
         const editing = !!ui.edit, space = ui.space, key = 'tiles-' + space;
@@ -2993,6 +3015,7 @@
             ['rutiinit', 'Rutiinit (laatta)', () => rutTile('bt-red', () => { ui.view = 'routines'; }), 'Tehdyt / kaikki'],
             ['tulevat', 'Seuraavat 2 viikkoa', upTile, 'Tulevien tapahtumien määrä']);
           if (modOn('talous')) cat.push(['budjetti', 'Oma budjetti', () => budTile('Oma budjetti'), 'Jäljellä tässä kuussa']);
+          if (modOn('makrot')) cat.push(['makrot', 'Makrot', () => { const m = mkTile(); return tile('bt-red', 'Makrot', 'flame', m.body, go(() => { ui.view = 'macros'; ui.macDay = null; }), m.extra); }, 'Päivän energia ja proteiini']);
           cat.push(['agenda', 'Päiväni', () => card(agendaCard()), 'Päivän tapahtumat', true]);
           defHidden = ['tulevat'];   // 18.12.: rutiinit ja tehtävät laattoina (kortit pois, ei samaa asiaa kahdesti)
         }
@@ -5276,6 +5299,7 @@
           listServ(r.id) === vServ ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:12px', disabled: true }, ...withIco('cart', `Kauppalistalla ✓ (${vServ} annosta)`)) : el('button', { type: 'button', class: 'btn primary', style: 'width:100%;margin-top:12px', onclick: () => { const had = listServ(r.id), n = addRecipeToList(r, vServ); commit(); $('rDlg').close(); toast(had ? `${r.name}: kauppalista päivitetty ${vServ} annokselle` : `${r.name}: ${n} ainesta lisätty kauppalistalle (${vServ} annosta)`); } },
             ...withIco('cart', listServ(r.id) ? `Päivitä kauppalista (${vServ} annosta)` : `Lisää ainekset kauppalistalle (${vServ} annosta)`)),
           cookSteps(r).length ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => openCook(r) }, ...withIco('pan', 'Kokkaustila')) : null,
+          modOn('makrot') ? el('button', { type: 'button', class: 'btn', style: 'width:100%;margin-top:6px', onclick: () => { $('rDlg').close(); ui.macDay = null; openMkRecipe(r); } }, ...withIco('flame', 'Kirjaa annos omiin makroihin')) : null,
           el('label', { class: 'cb', style: 'margin-top:8px' }, el('input', { type: 'checkbox', checked: drawPool().includes(r.id), onchange: (e) => {
             const l = drawPool().filter((x) => x !== r.id); if (e.target.checked) l.push(r.id); sp().drawPool = l; save();
           } }), icoT('dice', 'Mukana viikon arvonnassa')),
