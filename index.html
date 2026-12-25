@@ -1912,6 +1912,17 @@
         }
         if (error) { const was = cloud.online; cloud.online = false; syncBadge('off'); if (force || (!cloud.loaded && was)) render(); return; }
         cloud.online = true; cloud.syncedAt = Date.now(); try { localStorage.setItem('kk-synced', String(cloud.syncedAt)); } catch {}
+        // K-15: ensilatauksessa taulut haetaan ennen kuin tilaan kosketaan. Siihen asti näkyy (ja kertyy muokkauksia) välimuistin
+        // tila; vaihto palvelimen tilaan ja omien muutosten uusinta tehdään yhdellä kertaa, ettei väliin jää tyhjää tai puolikasta tilaa.
+        let pre = null;
+        if (data.household && (!cloud.loaded || G.base || F.base)) {
+          const [g, f] = await Promise.all([fetchGrocery(), fetchFamily()]);
+          if (!g.error && !f.error) pre = { g, f };
+          else if (G.base || F.base) { cloud.online = false; syncBadge('off'); if (force) render(); return; }   // välimuisti ja muutokset jäävät, seuraava päivitys yrittää uudelleen
+          while (cloud.saving) await new Promise((r) => setTimeout(r, 50));   // kesken oleva tallennus loppuun
+          if (cloud.ver.oma > (data.oma?.version || 0)) { ({ data, error } = await sb.rpc('kk_load')); if (error) { cloud.online = false; syncBadge('off'); return; } }
+          if (cloud.loaded && !G.base && !F.base) pre = null;   // toinen päivitys ehti edelle: rivit haetaan tuoreina
+        }
         const first = !cloud.loaded; cloud.loaded = true;   // ensimmäinen onnistunut lataus piirtää aina (virhekortti tai latausruutu pois)
         // Välimuistitila päättyy: lähettämättömät muutokset (myös tässä istunnossa ilman yhteyttä tehdyt) talteen ennen kuin
         // palvelimen tila korvaa välimuistin; replayPending() tekee ne uudelleen, kun rivitaulut on ladattu.
@@ -1920,24 +1931,30 @@
         const changed = force || first || wasBase || data.perhe?.version !== cloud.ver.perhe || data.oma?.version !== cloud.ver.oma
           || JSON.stringify(data.members) !== JSON.stringify(cloud.members) || !!data.household !== !!cloud.household;
         // K-1: toisen laitteen muutos ei saa piirtää kesken kirjoituksen → vain ensimmäinen lataus piirtää heti, muut liveRender():llä (alla)
-        if (changed && !cloud.dirty) { applyLoad(data); if (first) render(); }
+        if (changed && (!cloud.dirty || wasBase)) { applyLoad(data); if (first && !pre) render(); }   // välimuistitilan muutokset ovat jo pendingBootissa
         if (cloud.meFixed) { cloud.meFixed = false; save(); }   // K-5: vasta palvelimen tilan soveltamisen jälkeen (save() tekee dirtyn)
-        await loadGrocery();
-        await loadFamily();
+        await loadGrocery(pre && pre.g);
+        await loadFamily(pre && pre.f);
         replayPending();
+        if (first && pre && !force) render();
         if (force) render(); else liveRender();
         syncBadge(cloud.dirty ? 'busy' : '');
-        if (changed || cacheStale) cacheSoon();   // muuttumaton tila ei kirjoita välimuistia uudelleen
+        if (pre) { cacheStale = true; writeCache(); }   // applyLoad kirjoitti välimuistin ilman taulujen rivejä: täydennetään heti
+        if (pre ? cacheStale : changed || cacheStale) cacheSoon();   // muuttumaton tila ei kirjoita välimuistia uudelleen
       }
       // ---------- Kauppalista reaaliajassa (taulu grocery_items + Supabase Realtime) ----------
       // Jokainen tuote on oma rivinsä: kuittaukset eivät törmää, ja muutokset tulevat muille heti (postgres_changes).
       const G = { ready: false, base: false, snap: new Map(), chan: null, hid: null, busy: false, again: false, pendingRender: false };
-      const toRow = (x) => ({ id: x.id, text: String(x.text || '').slice(0, 120) || '?', qty: String(x.qty || '').slice(0, 60), cat: x.cat || 'Muut', src: String(x.from || '').slice(0, 300), done: !!x.done, rid: x.rid || '', serv: x.rid ? x.serv : null, bqty: x.rid && x.bqty != null ? x.bqty : null, bunit: x.rid ? String(x.bunit || '').slice(0, 20) : '', rserv: x.rid ? x.rserv : null, need: !!x.need });
+      // K-17: palvelin poistaa nimen reunavälit; sama tässä, jottei rivi jää ikuisesti "muuttuneeksi". Katkaisu ei jätä puolikasta emojia.
+      const rowText = (s) => String(s || '').trim().slice(0, 120).replace(/[\uD800-\uDBFF]$/, '').trim() || '?';
+      const toRow = (x) => ({ id: x.id, text: rowText(x.text), qty: String(x.qty || '').slice(0, 60), cat: x.cat || 'Muut', src: String(x.from || '').slice(0, 300), done: !!x.done, rid: x.rid || '', serv: x.rid ? x.serv : null, bqty: x.rid && x.bqty != null ? x.bqty : null, bunit: x.rid ? String(x.bunit || '').slice(0, 20) : '', rserv: x.rid ? x.rserv : null, need: !!x.need });
       const fromRow = (r) => ({ id: r.id, text: r.text, qty: r.qty, cat: r.cat, from: r.src, done: r.done, doneBy: r.done_by, ...(r.rid ? { rid: r.rid, serv: r.serv, bqty: r.bqty == null ? null : Number(r.bqty), bunit: r.bunit || '', rserv: r.rserv } : {}), need: !!r.need });
       const rowKey = (r) => JSON.stringify([r.text, r.qty, r.cat, r.src, r.done, r.rid || '', r.serv ?? null, r.bqty == null ? null : Number(r.bqty), r.bunit || '', r.rserv ?? null, !!r.need]);
-      async function loadGrocery() {
+      const fetchGrocery = async () => await sb.from('grocery_items').select('id,text,qty,cat,src,done,done_by,rid,serv,bqty,bunit,rserv,need,created_at').order('created_at');
+      const fetchFamily = async () => await sb.from('family_items').select('coll,id,data');
+      async function loadGrocery(pre) {
         if (!cloud.household) return;
-        const { data, error } = await sb.from('grocery_items').select('id,text,qty,cat,src,done,done_by,rid,serv,bqty,bunit,rserv,need,created_at').order('created_at');
+        const { data, error } = pre || await fetchGrocery();
         if (error) { if (!G.ready) console.warn('grocery_items:', error.message); return; }
         const local = state.spaces.perhe.grocery || [];
         if (!G.ready && !data.length && local.length) { G.ready = true; G.snap = new Map(); syncGrocery(); save(); return; } // siirto dokumentista tauluun
@@ -2050,9 +2067,9 @@
           if (data == null) delete map[id]; else map[id] = data.v;
         }
       }
-      async function loadFamily() {
+      async function loadFamily(pre) {
         if (!cloud.household) return;
-        const { data, error } = await sb.from('family_items').select('coll,id,data');
+        const { data, error } = pre || await fetchFamily();
         if (error) { if (!F.ready) console.warn('family_items:', error.message); return; }
         const wasReady = F.ready;
         F.ready = true;
@@ -3998,11 +4015,11 @@
       const PDF_TYPES = /(^|[\s:;,])p?(korttimaksu|korttiosto|korttitapahtuma|korttiotto|tilisiirto|e-lasku|e-maksu|suoramaksu|suoraveloitus|viitesiirto|viitemaksu|palvelumaksu|pano|otto|käteisnosto|automaattinosto|verkkomaksu|verkko-ostos|mobilepay|pikasiirto|toistuva maksu|sepa-tilisiirto|sepa-pikasiirto|oma siirto|osto|maksu)(?=$|[\s,.;:])/gi;
       function parsePdfStatement(lines) {
         const DATE = /(?:^|\s)(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=\s|$)/g;
-        const AMT = /(?:^|\s)([+\-\u2212]?)\s?(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2})(?:\s?(?:€|EUR))?([+\-\u2212]?)(?=\s|$)/g;
+        const AMT = /(?:^|\s)([+\-\u2212]?)\s?(\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2}|\d{4,9},\d{2})(?:\s?(?:€|EUR))?([+\-\u2212]?)(?=\s|$)/g;
         const SKIP = /saldo|yhteensä|summa yht|tilinumero|\biban\b|\bbic\b|^sivu\b|tiliote|ajalta|aikaväli|kirjauspäivä|arvopäivä|tapahtumat ajalla/i;
         const NOTE = /^(arkistointi|arkistotunnus|viite|viesti|maksajan viite|saajan|maksajan|tilinro|kortti\b|korttinumero|\*{2,})/i;
         const all = lines.join(' '), yHint = (all.match(/\b\d{1,2}\.\d{1,2}\.(20\d{2})\b/) || [])[1] || String(new Date().getFullYear());
-        const signs = /(?:^|\s)[+\-\u2212]\s?\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2}|\d,\d{2}[+\-\u2212](?=\s|$)/.test(all);
+        const signs = /(?:^|\s)[+\-\u2212]\s?(?:\d{1,3}(?:[ \u00a0.]\d{3})*|\d{4,9}),\d{2}|\d,\d{2}[+\-\u2212](?=\s|$)/.test(all);
         const clean = (t) => t.replace(/(^|\s)\d{3,}\w*(?=\s|$)/g, ' ').replace(/(€|EUR)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,.;:/*-]+|[\s,.;:/*-]+$/g, '');
         const out = []; let last = null, extra = 0;
         for (const line of lines) {
@@ -4065,13 +4082,16 @@
         const iDesc = col(/selitys|laji|tapahtuma/), iMsg = col(/viesti|message/), iArch = col(/arkistointi|archive|tunnus/);
         const toIso = (v) => { v = (v || '').trim(); let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
           m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
-        return rows.slice(hi + 1).map((r) => {
-          const raw = String(r[iAmt] || '').replace(/\s/g, '').replace(/\u2212/g, '-');
+        let bad = 0;   // T-23: rivit, joilla on päivä ja summa mutta joita ei saada luettua
+        const out = rows.slice(hi + 1).map((r) => {
+          const raw = String(r[iAmt] || '').replace(/\s|€|EUR/gi, '').replace(/\u2212/g, '-');
           const amt = Math.round(Number(raw.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
           const date = toIso(r[iDate]);
+          if (String(r[iDate] || '').trim() && raw && (!date || !Number.isFinite(amt))) bad++;
           const payee = String((iPayee >= 0 && r[iPayee]) || (iDesc >= 0 && r[iDesc]) || '').trim().replace(/\s+/g, ' ');
           return { date, amount: amt, payee, desc: iDesc >= 0 ? String(r[iDesc] || '').trim() : '', msg: iMsg >= 0 ? String(r[iMsg] || '').trim() : '', arch: iArch >= 0 ? String(r[iArch] || '').trim() : '' };
         }).filter((x) => x.date && Number.isFinite(x.amount) && x.amount !== 0);
+        out.bad = bad; return out;
       }
       const payeeKey = (t) => String(t || '').toLowerCase().replace(/\b(oy|oyj|ab|ltd|tmi|ky|ry)\b/g, '').replace(/[^a-zåäö0-9]+/g, ' ').trim();
       // Luokan arvaus saajan nimestä (payeeKey: pienet kirjaimet, välimerkit välilyönneiksi, oy/ab pois). Ensimmäinen osuma voittaa,
@@ -4134,6 +4154,7 @@
           if (ae && box.contains(ae) && ae.dataset.fk) fkey = ae.dataset.fk;
           fill($('xBody'), el('h2', {}, moneyScope() === 'oma' ? 'Tiliote omaan talouteen' : 'Tiliote yhteiseen talouteen'),
             el('p', { class: 'sub', style: 'margin:0' }, `${n1(items.length, 'meno', 'menoa')}${dup ? ` · ${dup} jo tuotu` : ''}${skippedIn ? ` · ${n1(skippedIn, 'tulo', 'tuloa')} ohitettu` : ''}. Tarkista luokat ja poista ruksi riveiltä, joita ei tuoda (esim. siirrot omien tilien välillä).`),
+            all.bad ? el('p', { class: 'sub imp-bad', style: 'margin:0;color:var(--danger);font-weight:700' }, `${all.bad} riviä ei voitu lukea (päivä tai summa puuttuu tai on eri muodossa). Lisää ne tarvittaessa käsin.`) : null,
             ppl.length ? el('div', { class: 'cs', role: 'group', 'aria-label': 'Kenen tililtä' }, ppl.map((p) => el('button', { type: 'button', class: 'cs-chip', 'aria-pressed': String(p === payer), onclick: () => { payer = p; draw(); } }, p))) : null,
             // YL-11: rivi = ruksi + nimi / päivä + summa / valinnat siruina omalla rivillään
             el('div', { class: 'imp-list' }, items.length ? items.map((r, i) => { const c = catById(r.cat), name = r.payee || r.desc || 'Tuntematon';
@@ -4296,12 +4317,13 @@
             el('button', { type: 'button', 'aria-pressed': String(ui.home === k), onclick: () => { ui.home = k; render(); } }, n))),
           avail.length > 1 ? el('button', { type: 'button', class: 'btn round tabs-more', 'aria-label': 'Järjestä välilehdet', onclick: () => openSortSheet('Koti-välilehdet', 'home', avail, { minMsg: 'Vähintään yksi välilehti pitää jäädä näkyviin.' }) }, '⋯') : null);
         const tab = ui.home, pet = modOn('koira') ? petFromTab(tab) : null;
+        const petNow = (dog) => pets().find((x) => x.id === dog.id) || dog;   // T-8: lista on voitu rakentaa uusiksi piirron jälkeen
         const petSection = (dog) => {
           const left = dog.food && dog.food.bought && dog.food.lasts ? Number(dog.food.lasts) - Math.round((parse(d) - parse(dog.food.bought)) / 864e5) : null;
           const food = petKind(dog)[3];
           // RU-19: listalla jo → "Listalla ✓" vie kauppalistaan; toast ei väitä lisänneensä tuplaa
           const onList = h.grocery.some((g) => !g.done && g.text.toLowerCase() === food.toLowerCase());
-          const toList = () => { if (h.grocery.some((g) => !g.done && g.text.toLowerCase() === food.toLowerCase())) return toast(`${food} on jo kauppalistalla`); h.grocery.push({ id: uid(), text: food, qty: '', cat: 'Muut', from: '', done: false }); commit(); toast(`${food} lisätty kauppalistalle`); };
+          const toList = () => { const h = P(); if (h.grocery.some((g) => !g.done && g.text.toLowerCase() === food.toLowerCase())) return toast(`${food} on jo kauppalistalla`); h.grocery.push({ id: uid(), text: food, qty: '', cat: 'Muut', from: '', done: false }); commit(); toast(`${food} lisätty kauppalistalle`); };
           const goList = () => { ui.view = 'meals'; ui.food = 'kauppalista'; render(); };
           return el('div', { class: 'dog' },
             el('div', { class: 'card-head', style: 'margin-bottom:10px' }, el('div', {}, el('div', { class: 'kicker' }, 'Tänään'), el('h2', {}, ln('paw'), dog.name)),
@@ -4319,8 +4341,8 @@
             left != null ? el('div', { class: 'warn' }, el('span', { class: 'sp' }, left > 0 ? `Ruoka riittää noin ${n1(left, 'päivän', 'päivää')}` : 'Ruoka on todennäköisesti lopussa'),
               // KO-14: napit yhtenä ryhmänä (eivät rivity ripaleisesti)
               el('div', { class: 'warn-actions' }, left <= 7 ? (onList ? el('button', { type: 'button', class: 'btn', 'aria-label': `${food} on kauppalistalla – avaa kauppalista`, onclick: goList }, 'Listalla ✓') : el('button', { type: 'button', class: 'btn', onclick: toList }, 'Kauppalistalle')) : null,
-                el('button', { type: 'button', class: 'btn', onclick: () => { dog.food.bought = today(); save(); render(); toast('Ruokasäkki merkitty ostetuksi'); } }, 'Ostettu tänään')))
-              : el('div', { class: 'warn' }, el('span', { class: 'sp' }, 'Seuraa ruoan riittävyyttä'), el('div', { class: 'warn-actions' }, el('button', { type: 'button', class: 'btn', onclick: () => { dog.food = { lasts: (dog.food && dog.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään'))));
+                el('button', { type: 'button', class: 'btn', onclick: () => { const cur = petNow(dog); cur.food = { ...(cur.food || {}), bought: today() }; save(); render(); toast('Ruokasäkki merkitty ostetuksi'); } }, 'Ostettu tänään')))
+              : el('div', { class: 'warn' }, el('span', { class: 'sp' }, 'Seuraa ruoan riittävyyttä'), el('div', { class: 'warn-actions' }, el('button', { type: 'button', class: 'btn', onclick: () => { const cur = petNow(dog); cur.food = { lasts: (cur.food && cur.food.lasts) || 30, bought: today() }; save(); render(); } }, 'Säkki avattu tänään'))));
         };
         return el('div', {},
           // YL-21: kicker kertoo sisällön (päällä olevien osioiden mukaan), ei toista otsikkoa
@@ -4398,7 +4420,7 @@
           groups.length ? groups.map(([n, l]) => [el('div', { class: 'kicker', style: 'margin:6px 0 2px' }, `${n} · ${periodText(choreRep(l[0]))}`), l.map((c) => {
             const k = choreKey(c), done = dd[k], who = choreWho(c);
             return el('label', { class: `check${done ? ' done' : ''}` },
-              el('input', { type: 'checkbox', checked: !!done, onchange: (e) => { if (e.target.checked) dd[k] = { by: state.me || '', at: today() }; else delete dd[k]; commit(); if (e.target.checked && choresNow().every((x) => dd[choreKey(x)])) setTimeout(confetti, 200); } }),
+              el('input', { type: 'checkbox', checked: !!done, onchange: (e) => { const cd = (P().choreDone ||= {}); if (e.target.checked) cd[k] = { by: state.me || '', at: today() }; else delete cd[k]; commit(); if (e.target.checked && choresNow().every((x) => cd[choreKey(x)])) setTimeout(confetti, 200); } }),
               el('span', { class: 'txt' }, c.title, el('div', { class: 'meta' }, [done ? `✓ ${done.by || 'tehty'} ${parse(done.at).getDate()}.${parse(done.at).getMonth() + 1}.` : '', who ? (c.who === 'rotate' ? `${who} (vuorossa)` : who) : 'kuka tahansa'].filter(Boolean).join(' · '))),
               el('button', { type: 'button', class: 'c-edit', 'aria-label': `Muokkaa ${c.title}`, onclick: (e) => { e.preventDefault(); openChore(c); } }, '✎'));   // KO-13
           })]) : el('div', { class: 'empty' }, 'Ei vielä töitä. Lisää esimerkiksi imurointi, pyykit tai vessan pesu. Vuorottelu jakaa työn teille kahdelle vuoroviikoin.'));
