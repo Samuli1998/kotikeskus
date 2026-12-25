@@ -965,7 +965,7 @@
       .mpill { display: block; font-size: 11px; line-height: 1.25; font-weight: 700; padding: 2px 4px; border-radius: 6px; background: color-mix(in srgb, var(--c) 28%, var(--card)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .mmore { font-size: 11px; font-weight: 800; color: var(--muted); padding-left: 3px; }
       @media (min-width: 901px) { .mcell { min-height: 96px; padding: 8px; } .mpill { font-size: 12.5px; } }
-      @media (max-width: 900px) { .mpill { white-space: normal; overflow-wrap: normal; hyphens: manual; text-overflow: clip; max-height: calc(2.5em + 4px); } .mcell { min-height: 68px; } .mday-hint { display: none; } }
+      @media (max-width: 900px) { .mday-hint { display: none; } }
       @media (max-width: 640px) { .toolbar .seg { overflow-x: auto; max-width: 100%; } .toolbar .seg button { white-space: nowrap; padding: 8px 10px; } }
 
       /* --- Sovitus ruudulle + moduulit --- */
@@ -1234,6 +1234,8 @@
       .bento.editing .bt-edit { top: 4px; left: 4px; } .bento.editing .bt-small .bt-edit { top: 4px; left: 0; } .bento.editing .bt-edit.bt-edit-r { left: auto; right: 4px; } .bento.editing .bt-small .bt-edit.bt-edit-r { left: auto; right: 0; }
       .bento.editing .bt:not(.bt-small):not(.bt-card) { padding-top: 46px; } .bento.editing .bt.bt-card.bt-card > .card, .bento.editing .bt-card.bt-card > .card, .bento.editing .bt-card.bt-card > .mealbtn { padding-top: 48px; } .bento.editing .bt-card.bt-card > .card .card-head { padding-left: 0; }
       @media (max-width: 900px) { .phead .btn.dup-add.primary { display: inline-grid; place-items: center; min-height: 44px; padding: 0 14px; } .phead h1 { min-width: 0; } .settle { margin-bottom: 4px; } }
+      /* Kuukausi puhelimella */ @media (max-width: 900px) { .mgrid .mcell { min-height: 46px; padding: 5px 2px; justify-items: center; } .mcell .dn { padding: 0; } .mdots { display: flex; gap: 3px; align-items: center; justify-content: center; min-height: 10px; } .mdots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .mdots b { font-size: 11px; line-height: 1; } }
+      @media (prefers-color-scheme: dark) { .dog { background: color-mix(in srgb, var(--t-green) 72%, var(--bg)); } .dt { background: #ffffff40; } .dog .card-head .btn { background: #f4f1ec; border-color: #f4f1ec; } }
     </style>
   </head>
   <body>
@@ -3299,11 +3301,11 @@
             cells.push(el('button', { type: 'button', class: `mcell${d === t ? ' today' : ''}${out ? ' out' : ''}`, 'aria-current': String(d === ui.selected), 'aria-label': `${cap(longDate(d))}${d === t ? ', tänään' : ''}${evs.length ? `, ${evs.length} tapahtumaa` : ''}`,
               onclick: () => { ui.selected = d; render(); if (innerWidth <= 900) setTimeout(() => document.querySelector('#main .mday')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 30); } },
               el('span', { class: 'dn' }, String(parse(d).getDate())),
-              evs.slice(0, max).map((e) => el('span', { class: 'mpill', style: `--c:var(--c-${e.kind})`, title: e.title }, e.title)),
-              evs.length > max ? el('span', { class: 'mmore' }, `+${evs.length - max}`) : null));
+              innerWidth <= 900 ? el('span', { class: 'mdots', 'aria-hidden': 'true' }, evs.slice(0, evs.length > 4 ? 2 : 4).map((e) => el('i', { style: `--c:var(--c-${e.kind})` })), evs.length > 4 ? el('b', {}, `+${evs.length - 2}`) : null) : evs.slice(0, max).map((e) => el('span', { class: 'mpill', style: `--c:var(--c-${e.kind})`, title: e.title }, e.title)),
+              innerWidth > 900 && evs.length > max ? el('span', { class: 'mmore' }, `+${evs.length - max}`) : null));
           }
           wrap.append(el('div', { class: 'mgrid' }, WD.map((w) => el('span', { class: 'wd' }, w)), cells));
-          const selEvs = eventsOn(ui.selected), maxEv = innerWidth > 900 ? 99 : 2;
+          const selEvs = eventsOn(ui.selected), maxEv = innerWidth > 900 ? 99 : 4;
           wrap.append(el('section', { class: 'card mday', style: 'margin-top:10px;scroll-margin-top:70px' },
             el('div', { class: 'card-head', style: 'margin-bottom:2px' }, el('h2', {}, cap(longDate(ui.selected))),
               selEvs.length > maxEv ? el('button', { type: 'button', class: 'linkbtn', onclick: () => { ui.cal = 'day'; render(); } }, `Kaikki (${selEvs.length})`) : selEvs.length ? el('span', { class: 'kicker mday-hint' }, 'Valitse tapahtuma') : null),
